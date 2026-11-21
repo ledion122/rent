@@ -5,13 +5,14 @@
 @layer base {
   :root {
     --radius: 12px;
-    --color-primary: #2563EB;
-    --color-secondary: #0F172A;
-    --color-accent: #10B981;
   }
 
   * {
     @apply border-gray-200;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
@@ -21,102 +22,125 @@
   ::selection {
     @apply bg-primary/20 text-primary-900;
   }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary/40 ring-offset-2;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.6;
+  }
 }
 
 @layer components {
-  .glass {
-    @apply bg-white/70 backdrop-blur-[16px] border border-white/20 shadow-glass;
+  .container-page {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
   }
 
-  .glass-dark {
-    @apply bg-secondary-900/70 backdrop-blur-[16px] border border-secondary-700/30 shadow-glass;
+  .glass {
+    @apply bg-white/80 backdrop-blur-[16px] border border-white/40 shadow-glass;
   }
 
   .card {
-    @apply bg-white rounded-xl border border-gray-100 shadow-soft transition-all duration-300;
+    @apply bg-white rounded-2xl border border-gray-100 shadow-soft transition-all duration-300;
   }
 
   .card-hover {
-    @apply card hover:shadow-soft-md hover:-translate-y-0.5;
-  }
-
-  .gradient-primary {
-    @apply bg-gradient-to-br from-primary-600 to-primary-800;
-  }
-
-  .gradient-accent {
-    @apply bg-gradient-to-br from-accent-500 to-accent-700;
-  }
-
-  .gradient-dark {
-    @apply bg-gradient-to-br from-secondary-800 to-secondary-900;
+    @apply card cursor-pointer hover:shadow-soft-lg hover:-translate-y-0.5 hover:border-gray-200;
   }
 
   .input-field {
-    @apply w-full px-4 py-2.5 rounded-lg border border-gray-200 bg-white text-secondary-900 placeholder:text-secondary-400 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all duration-200;
+    @apply w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-secondary-900 text-sm placeholder:text-secondary-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all duration-200 disabled:bg-secondary-50 disabled:text-secondary-400;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-secondary-700 mb-1.5;
+  }
+
+  .btn-base {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary/30 active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply btn-base px-6 py-2.5 bg-primary-600 text-white shadow-sm shadow-primary-600/20 hover:bg-primary-700 focus-visible:ring-primary/40;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-secondary-900 text-white font-medium hover:bg-secondary-800 focus:outline-none focus:ring-2 focus:ring-secondary/30 active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply btn-base px-6 py-2.5 bg-secondary-900 text-white hover:bg-secondary-800 focus-visible:ring-secondary/30;
   }
 
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg border border-gray-200 bg-white text-secondary-900 font-medium hover:bg-secondary-50 hover:border-secondary-200 focus:outline-none focus:ring-2 focus:ring-primary/30 active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply btn-base px-6 py-2.5 border border-gray-200 bg-white text-secondary-800 hover:bg-secondary-50 hover:border-secondary-300 focus-visible:ring-primary/30;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-secondary-600 font-medium hover:bg-secondary-100 focus:outline-none transition-all duration-200;
+    @apply btn-base px-4 py-2 text-secondary-600 hover:bg-secondary-100 hover:text-secondary-900;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500/30 active:scale-[0.98] transition-all duration-200;
+    @apply btn-base px-6 py-2.5 bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500/30;
+  }
+
+  .btn-success {
+    @apply btn-base px-6 py-2.5 bg-accent-600 text-white shadow-sm shadow-accent-600/20 hover:bg-accent-700 focus-visible:ring-accent/30;
   }
 
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap;
   }
 
-  .badge-primary {
-    @apply badge bg-primary-100 text-primary-700;
-  }
-
-  .badge-accent {
-    @apply badge bg-accent-100 text-accent-700;
-  }
-
-  .badge-warning {
-    @apply badge bg-yellow-100 text-yellow-700;
-  }
-
-  .badge-danger {
-    @apply badge bg-red-100 text-red-700;
-  }
+  .badge-primary { @apply badge bg-primary-50 text-primary-700 ring-1 ring-inset ring-primary-100; }
+  .badge-accent { @apply badge bg-accent-50 text-accent-700 ring-1 ring-inset ring-accent-100; }
+  .badge-warning { @apply badge bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100; }
+  .badge-danger { @apply badge bg-red-50 text-red-700 ring-1 ring-inset ring-red-100; }
 
   .section-title {
-    @apply text-2xl md:text-3xl font-bold text-secondary-900;
+    @apply text-2xl md:text-4xl font-extrabold tracking-tight text-secondary-900;
   }
 
   .section-subtitle {
-    @apply text-secondary-500 mt-2;
+    @apply text-secondary-500 mt-2 text-base md:text-lg;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-medium transition-all;
+  }
+
+  .chip-off {
+    @apply chip border-gray-200 bg-white text-secondary-600 hover:border-secondary-300;
+  }
+
+  .chip-on {
+    @apply chip border-primary bg-primary-50 text-primary-700;
+  }
+
+  .tab {
+    @apply relative px-4 py-2.5 text-sm font-semibold text-secondary-500 hover:text-secondary-900 transition-colors whitespace-nowrap;
+  }
+
+  .tab-active {
+    @apply tab text-primary-700 after:absolute after:left-2 after:right-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary-600;
   }
 
   .leaflet-container {
-    @apply rounded-xl;
+    @apply rounded-2xl;
     height: 100%;
     width: 100%;
+    font-family: inherit;
   }
 
   .custom-marker-cluster {
-    @apply bg-primary-600 text-white rounded-full flex items-center justify-center font-bold shadow-lg;
+    @apply bg-transparent;
   }
 
   .vehicle-marker {
-    @apply bg-white rounded-xl shadow-soft-md p-2 border border-gray-100;
-    min-width: 200px;
+    @apply bg-white rounded-xl p-1;
+    min-width: 220px;
+  }
+
+  .skeleton {
+    @apply animate-pulse bg-secondary-100 rounded-lg;
   }
 }
 
@@ -129,8 +153,15 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-  
+
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+
+  .bg-hero {
+    background:
+      radial-gradient(1200px 500px at 10% -10%, rgba(37, 99, 235, 0.35), transparent 60%),
+      radial-gradient(900px 400px at 100% 0%, rgba(16, 185, 129, 0.18), transparent 60%),
+      linear-gradient(180deg, #0B1220 0%, #0F172A 100%);
   }
 }

@@ -1,360 +1,307 @@
-import { useState, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Search as SearchIcon, SlidersHorizontal, X, Map as MapIcon, List, ChevronDown, Star, Car } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Search as SearchIcon, SlidersHorizontal, X, Map as MapIcon, LayoutGrid, Car, CalendarDays, MapPin } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { vehicleService } from '@/services/vehicleService';
-import { formatPrice, cn } from '@/lib/utils';
-import { Button, Card, CardContent, Badge, Input, Select, LoadingSpinner, EmptyState } from '@/components/ui';
+import { addDays, calculateDays, cn, KOSOVO_CITIES, toISODate } from '@/lib/utils';
+import { Button, EmptyState, Modal } from '@/components/ui';
 import KosovoMap from '@/components/map/KosovoMap';
+import VehicleCard, { VehicleCardSkeleton } from '@/components/vehicle/VehicleCard';
 import { IVehicle } from '@/types';
 
-const categoryOptions = [
-  { value: '', label: 'common.all' },
-  { value: 'economy', label: 'category.economy' },
-  { value: 'compact', label: 'category.compact' },
-  { value: 'mid-size', label: 'category.mid-size' },
-  { value: 'suv', label: 'category.suv' },
-  { value: 'luxury', label: 'category.luxury' },
-  { value: 'van', label: 'category.van' },
-  { value: 'truck', label: 'category.truck' },
-];
+const FILTER_KEYS = ['search', 'location', 'startDate', 'endDate', 'category', 'transmission', 'fuelType', 'minPrice', 'maxPrice', 'seats', 'sort'] as const;
+type FilterKey = typeof FILTER_KEYS[number];
+type Filters = Record<FilterKey, string>;
 
-const transmissionOptions = [
-  { value: '', label: 'common.all' },
-  { value: 'manual', label: 'Manual' },
-  { value: 'automatic', label: 'Automatic' },
-];
+const CATEGORIES = ['economy', 'compact', 'mid-size', 'suv', 'luxury', 'van', 'truck'];
 
-const fuelOptions = [
-  { value: '', label: 'common.all' },
-  { value: 'petrol', label: 'Petrol' },
-  { value: 'diesel', label: 'Diesel' },
-  { value: 'electric', label: 'Electric' },
-  { value: 'hybrid', label: 'Hybrid' },
-];
-
-const sortOptions = [
-  { value: 'createdAt', label: 'Më të rejat' },
-  { value: 'dailyPrice', label: 'search.sort.price_asc' },
-  { value: '-dailyPrice', label: 'search.sort.price_desc' },
-  { value: '-rating', label: 'search.sort.rating' },
-  { value: '-year', label: 'search.sort.year' },
-];
+function useDebounced<T>(value: T, delay = 350) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setV(value), delay);
+    return () => window.clearTimeout(id);
+  }, [value, delay]);
+  return v;
+}
 
 export default function Search() {
-  const { t } = useLanguage();
-  const navigate = useNavigate();
+  const { t, tx } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [vehicles, setVehicles] = useState<IVehicle[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
-  const [showFilters, setShowFilters] = useState(false);
+  const [error, setError] = useState(false);
+  const [view, setView] = useState<'grid' | 'map'>('grid');
+  const [mobileFilters, setMobileFilters] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [reloadToken, setReloadToken] = useState(0);
 
-  const [filters, setFilters] = useState({
-    search: searchParams.get('search') || '',
-    category: searchParams.get('category') || '',
-    transmission: searchParams.get('transmission') || '',
-    fuelType: searchParams.get('fuelType') || '',
-    minPrice: searchParams.get('minPrice') || '',
-    maxPrice: searchParams.get('maxPrice') || '',
-    seats: searchParams.get('seats') || '',
-    location: searchParams.get('location') || '',
-    sort: searchParams.get('sort') || 'createdAt',
-  });
+  // Support old links (?q= / ?city=) as well as the current parameter names.
+  const filters: Filters = useMemo(() => {
+    const f = {} as Filters;
+    FILTER_KEYS.forEach((k) => { f[k] = searchParams.get(k) || ''; });
+    if (!f.search && searchParams.get('q')) f.search = searchParams.get('q') || '';
+    if (!f.location && searchParams.get('city')) f.location = searchParams.get('city') || '';
+    return f;
+  }, [searchParams]);
+
+  const [searchText, setSearchText] = useState(filters.search);
+  const debouncedSearch = useDebounced(searchText);
+  const [priceDraft, setPriceDraft] = useState({ min: filters.minPrice, max: filters.maxPrice });
+  const debouncedPrice = useDebounced(priceDraft, 600);
+
+  const setFilters = (patch: Partial<Filters>) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('q');
+    next.delete('city');
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+    setSearchParams(next, { replace: true });
+  };
 
   useEffect(() => {
-    loadVehicles();
-  }, [filters]);
+    if (debouncedSearch !== filters.search) setFilters({ search: debouncedSearch });
+  }, [debouncedSearch]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const loadVehicles = async () => {
-    setLoading(true);
-    try {
-      const params: any = { ...filters };
-      if (params.minPrice) params.minPrice = Number(params.minPrice);
-      if (params.maxPrice) params.maxPrice = Number(params.maxPrice);
-      if (params.seats) params.seats = Number(params.seats);
-      Object.keys(params).forEach(k => !params[k] && delete params[k]);
-
-      const { data } = await vehicleService.getAll({ ...params, status: 'approved', limit: 50 });
-      setVehicles(data.data || data.vehicles || []);
-    } catch (err) {
-      console.error(err);
-      setVehicles([]);
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (debouncedPrice.min !== filters.minPrice || debouncedPrice.max !== filters.maxPrice) {
+      setFilters({ minPrice: debouncedPrice.min, maxPrice: debouncedPrice.max });
     }
+  }, [debouncedPrice]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const datesValid = !!filters.startDate && !!filters.endDate && filters.endDate > filters.startDate;
+  const queryKey = searchParams.toString();
+
+  const lastKey = useRef(queryKey);
+
+  useEffect(() => {
+    // New filters always start from page 1.
+    if (lastKey.current !== queryKey) {
+      lastKey.current = queryKey;
+      if (page !== 1) {
+        setPage(1);
+        return;
+      }
+    }
+    let alive = true;
+    setLoading(true);
+    setError(false);
+    const params: Record<string, string | number> = { limit: 24, page };
+    FILTER_KEYS.forEach((k) => { if (filters[k]) params[k] = filters[k]; });
+    if (!datesValid) { delete params.startDate; delete params.endDate; }
+
+    vehicleService
+      .getAll(params)
+      .then(({ data }) => {
+        if (!alive) return;
+        setVehicles((prev) => (page > 1 ? [...prev, ...(data.vehicles || [])] : data.vehicles || []));
+        setTotal(data.total || 0);
+        setPages(data.pages || 1);
+      })
+      .catch(() => alive && setError(true))
+      .finally(() => alive && setLoading(false));
+    return () => { alive = false; };
+  }, [queryKey, page, reloadToken]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const activeCount = (['category', 'transmission', 'fuelType', 'minPrice', 'maxPrice', 'seats'] as FilterKey[]).filter((k) => filters[k]).length;
+
+  const clearAll = () => {
+    setSearchText('');
+    setPriceDraft({ min: '', max: '' });
+    setSearchParams(new URLSearchParams(), { replace: true });
   };
 
-  const updateFilter = (key: string, value: string) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
-    const params = new URLSearchParams(searchParams);
-    if (value) params.set(key, value);
-    else params.delete(key);
-    setSearchParams(params);
-  };
+  const linkSearch = datesValid ? `?startDate=${filters.startDate}&endDate=${filters.endDate}` : '';
+  const today = toISODate();
+  const days = datesValid ? calculateDays(filters.startDate, filters.endDate) : 0;
 
-  const clearFilters = () => {
-    setFilters({ search: '', category: '', transmission: '', fuelType: '', minPrice: '', maxPrice: '', seats: '', location: '', sort: 'createdAt' });
-    setSearchParams(new URLSearchParams());
-  };
+  const FilterPanel = (
+    <div className="space-y-6">
+      <div>
+        <p className="label">{tx('Kategoria', 'Category')}</p>
+        <div className="flex flex-wrap gap-2">
+          {CATEGORIES.map((c) => (
+            <button key={c} onClick={() => setFilters({ category: filters.category === c ? '' : c })} className={filters.category === c ? 'chip-on' : 'chip-off'}>
+              {t(`category.${c}` as never)}
+            </button>
+          ))}
+        </div>
+      </div>
 
-  const hasFilters = Object.values(filters).some(v => v !== '');
+      <div>
+        <p className="label">{tx('Çmimi për ditë (€)', 'Price per day (€)')}</p>
+        <div className="flex items-center gap-2">
+          <input type="number" min={0} inputMode="numeric" placeholder="Min" value={priceDraft.min} onChange={(e) => setPriceDraft((p) => ({ ...p, min: e.target.value }))} className="input-field" />
+          <span className="text-secondary-300">–</span>
+          <input type="number" min={0} inputMode="numeric" placeholder="Max" value={priceDraft.max} onChange={(e) => setPriceDraft((p) => ({ ...p, max: e.target.value }))} className="input-field" />
+        </div>
+      </div>
+
+      <div>
+        <p className="label">{tx('Transmisioni', 'Transmission')}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {[['manual', tx('Manuale', 'Manual')], ['automatic', tx('Automatike', 'Automatic')]].map(([v, l]) => (
+            <button key={v} onClick={() => setFilters({ transmission: filters.transmission === v ? '' : v })} className={cn('justify-center', filters.transmission === v ? 'chip-on' : 'chip-off')}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <p className="label">{tx('Karburanti', 'Fuel')}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {[['petrol', tx('Benzinë', 'Petrol')], ['diesel', tx('Naftë', 'Diesel')], ['hybrid', tx('Hibride', 'Hybrid')], ['electric', tx('Elektrike', 'Electric')]].map(([v, l]) => (
+            <button key={v} onClick={() => setFilters({ fuelType: filters.fuelType === v ? '' : v })} className={cn('justify-center', filters.fuelType === v ? 'chip-on' : 'chip-off')}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <p className="label">{tx('Ulëse (minimumi)', 'Seats (minimum)')}</p>
+        <div className="flex flex-wrap gap-2">
+          {[2, 4, 5, 7, 9].map((n) => (
+            <button key={n} onClick={() => setFilters({ seats: filters.seats === String(n) ? '' : String(n) })} className={filters.seats === String(n) ? 'chip-on' : 'chip-off'}>{n}+</button>
+          ))}
+        </div>
+      </div>
+
+      {activeCount > 0 && (
+        <button onClick={() => { setPriceDraft({ min: '', max: '' }); setFilters({ category: '', transmission: '', fuelType: '', minPrice: '', maxPrice: '', seats: '' }); }} className="text-sm font-semibold text-primary-600 hover:underline">
+          {tx('Pastro filtrat', 'Clear filters')}
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-surface">
-      {/* Search Header */}
+      {/* Search header */}
       <div className="bg-white border-b border-gray-100 sticky top-16 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center gap-4">
-            <div className="flex-1 relative">
-              <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
+        <div className="container-page py-3 space-y-3">
+          <div className="grid gap-2 md:grid-cols-[1.4fr_1fr_auto_auto] items-center">
+            <div className="relative">
+              <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
               <input
-                type="text"
-                value={filters.search}
-                onChange={(e) => updateFilter('search', e.target.value)}
-                placeholder={t('search.placeholder')}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-secondary-50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                type="search"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder={tx('Marka, modeli ose qyteti…', 'Brand, model or city…')}
+                className="input-field pl-10 bg-secondary-50 border-transparent"
               />
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowFilters(!showFilters)}
-              className={cn(showFilters && 'bg-primary text-white border-primary')}
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              <span className="hidden sm:inline">{t('search.filter')}</span>
-            </Button>
-            <Select
-              options={sortOptions.map(o => ({ value: o.value, label: t(o.label as any) || o.label }))}
-              value={filters.sort}
-              onChange={(e) => updateFilter('sort', e.target.value)}
-              className="w-40"
-            />
-            <div className="hidden sm:flex bg-secondary-100 rounded-xl p-1">
-              <button
-                onClick={() => setViewMode('list')}
-                className={cn('p-2 rounded-lg transition-colors', viewMode === 'list' ? 'bg-white shadow-soft' : 'hover:bg-secondary-200')}
-              >
-                <List className="w-4 h-4" />
+            <div className="relative">
+              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
+              <select value={filters.location} onChange={(e) => setFilters({ location: e.target.value })} className="input-field pl-10 bg-secondary-50 border-transparent appearance-none cursor-pointer">
+                <option value="">{tx('Të gjitha qytetet', 'All cities')}</option>
+                {KOSOVO_CITIES.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                {filters.location && !KOSOVO_CITIES.some((c) => c.name === filters.location) && <option value={filters.location}>{filters.location}</option>}
+              </select>
+            </div>
+            <div className="flex items-center gap-1 bg-secondary-50 rounded-xl px-3">
+              <CalendarDays className="w-4 h-4 text-secondary-400 flex-shrink-0" />
+              <input type="date" aria-label={tx('Marrja', 'Pick-up')} min={today} value={filters.startDate} onChange={(e) => {
+                const v = e.target.value;
+                setFilters({ startDate: v, endDate: v && (!filters.endDate || filters.endDate <= v) ? addDays(v, 3) : filters.endDate });
+              }} className="bg-transparent py-2.5 text-sm font-medium focus:outline-none w-[8.5rem]" />
+              <span className="text-secondary-300">→</span>
+              <input type="date" aria-label={tx('Kthimi', 'Return')} min={filters.startDate ? addDays(filters.startDate, 1) : today} value={filters.endDate} onChange={(e) => setFilters({ endDate: e.target.value })} className="bg-transparent py-2.5 text-sm font-medium focus:outline-none w-[8.5rem]" />
+              {(filters.startDate || filters.endDate) && (
+                <button onClick={() => setFilters({ startDate: '', endDate: '' })} aria-label={tx('Pastro datat', 'Clear dates')} className="p-1 text-secondary-400 hover:text-secondary-700"><X className="w-4 h-4" /></button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setMobileFilters(true)} className="lg:hidden btn-outline px-3 py-2.5 relative">
+                <SlidersHorizontal className="w-4 h-4" />
+                {tx('Filtrat', 'Filters')}
+                {activeCount > 0 && <span className="w-5 h-5 rounded-full bg-primary-600 text-white text-[10px] flex items-center justify-center">{activeCount}</span>}
               </button>
-              <button
-                onClick={() => setViewMode('map')}
-                className={cn('p-2 rounded-lg transition-colors', viewMode === 'map' ? 'bg-white shadow-soft' : 'hover:bg-secondary-200')}
-              >
-                <MapIcon className="w-4 h-4" />
-              </button>
+              <div className="flex bg-secondary-100 rounded-xl p-1">
+                <button onClick={() => setView('grid')} aria-label="Grid" className={cn('p-2 rounded-lg', view === 'grid' ? 'bg-white shadow-soft' : 'text-secondary-500')}><LayoutGrid className="w-4 h-4" /></button>
+                <button onClick={() => setView('map')} aria-label="Map" className={cn('p-2 rounded-lg', view === 'map' ? 'bg-white shadow-soft' : 'text-secondary-500')}><MapIcon className="w-4 h-4" /></button>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="container-page py-6">
         <div className="flex gap-8">
-          {/* Filters Sidebar */}
-          <motion.aside
-            initial={false}
-            animate={{ width: showFilters ? 280 : 0, opacity: showFilters ? 1 : 0 }}
-            className={cn('hidden lg:block flex-shrink-0 overflow-hidden', showFilters ? 'lg:block' : 'lg:hidden')}
-          >
-            {showFilters && (
-              <div className="w-[280px] space-y-6 pr-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold">{t('search.filter.title')}</h3>
-                  {hasFilters && (
-                    <button onClick={clearFilters} className="text-xs text-primary hover:underline">
-                      {t('search.filter.clear')}
-                    </button>
-                  )}
-                </div>
+          <aside className="hidden lg:block w-64 flex-shrink-0">
+            <div className="sticky top-40 card p-5">
+              <p className="font-bold mb-5 flex items-center gap-2"><SlidersHorizontal className="w-4 h-4" /> {tx('Filtrat', 'Filters')}</p>
+              {FilterPanel}
+            </div>
+          </aside>
 
-                {/* City */}
-                <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1.5">{t('search.city')}</label>
-                  <Input
-                    value={filters.location}
-                    onChange={(e) => updateFilter('location', e.target.value)}
-                    placeholder="Prishtinë, Prizren..."
-                    icon={<MapIcon className="w-4 h-4" />}
-                  />
-                </div>
-
-                {/* Price Range */}
-                <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1.5">{t('search.filter.price')}</label>
-                  <div className="flex gap-2">
-                    <Input
-                      type="number"
-                      placeholder="Min"
-                      value={filters.minPrice}
-                      onChange={(e) => updateFilter('minPrice', e.target.value)}
-                    />
-                    <Input
-                      type="number"
-                      placeholder="Max"
-                      value={filters.maxPrice}
-                      onChange={(e) => updateFilter('maxPrice', e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                {/* Category */}
-                <Select
-                  label={t('search.category')}
-                  options={categoryOptions.map(o => ({ value: o.value, label: t(o.label as any) }))}
-                  value={filters.category}
-                  onChange={(e) => updateFilter('category', e.target.value)}
-                />
-
-                {/* Transmission */}
-                <Select
-                  label={t('search.transmission')}
-                  options={transmissionOptions.map(o => ({ value: o.value, label: o.label }))}
-                  value={filters.transmission}
-                  onChange={(e) => updateFilter('transmission', e.target.value)}
-                />
-
-                {/* Fuel Type */}
-                <Select
-                  label={t('search.fuelType')}
-                  options={fuelOptions.map(o => ({ value: o.value, label: o.label }))}
-                  value={filters.fuelType}
-                  onChange={(e) => updateFilter('fuelType', e.target.value)}
-                />
-
-                {/* Seats */}
-                <div>
-                  <label className="block text-sm font-medium text-secondary-700 mb-1.5">{t('search.seats')}</label>
-                  <div className="flex gap-2 flex-wrap">
-                    {[2, 4, 5, 7, 8].map(num => (
-                      <button
-                        key={num}
-                        onClick={() => updateFilter('seats', filters.seats === String(num) ? '' : String(num))}
-                        className={cn(
-                          'px-4 py-2 rounded-lg border text-sm font-medium transition-all',
-                          filters.seats === String(num)
-                            ? 'border-primary bg-primary-50 text-primary'
-                            : 'border-gray-200 text-secondary-600 hover:border-primary/30'
-                        )}
-                      >
-                        {num}+
-                      </button>
-                    ))}
-                  </div>
-                </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h1 className="text-xl font-extrabold">
+                  {loading && page === 1 ? tx('Duke kërkuar…', 'Searching…') : tx(`${total} makina`, `${total} cars`)}
+                  {filters.location && <span className="text-secondary-500 font-semibold"> · {filters.location}</span>}
+                </h1>
+                {datesValid && (
+                  <p className="text-sm text-accent-700 font-medium">
+                    {tx(`Të lira për ${days} ditë të zgjedhura`, `Available for your ${days} selected days`)}
+                  </p>
+                )}
               </div>
-            )}
-          </motion.aside>
-
-          {/* Main Content */}
-          <div className="flex-1">
-            {/* Map View */}
-            {viewMode === 'map' ? (
-              <div className="rounded-2xl overflow-hidden shadow-soft-md mb-6" style={{ height: '60vh' }}>
-                <KosovoMap vehicles={vehicles} height="100%" />
-              </div>
-            ) : null}
-
-            {/* Results Count */}
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm text-secondary-500">
-                {loading ? t('common.loading') : `${vehicles.length} ${t('search.results')}`}
-              </p>
+              <select value={filters.sort} onChange={(e) => setFilters({ sort: e.target.value })} className="input-field w-auto py-2 cursor-pointer">
+                <option value="">{tx('Më të rejat', 'Newest')}</option>
+                <option value="price_asc">{tx('Çmimi: më i ulët', 'Price: low to high')}</option>
+                <option value="price_desc">{tx('Çmimi: më i lartë', 'Price: high to low')}</option>
+                <option value="rating">{tx('Më të vlerësuarat', 'Top rated')}</option>
+                <option value="year">{tx('Viti: më të rejat', 'Year: newest')}</option>
+              </select>
             </div>
 
-            {/* Vehicle List */}
-            {loading ? (
-              <LoadingSpinner size="lg" className="py-20" text={t('common.loading')} />
+            {view === 'map' && (
+              <div className="rounded-2xl overflow-hidden shadow-soft-md mb-6 border border-gray-100">
+                <KosovoMap vehicles={vehicles} height="55vh" linkSearch={linkSearch} />
+              </div>
+            )}
+
+            {error ? (
+              <EmptyState
+                icon={<Car className="w-12 h-12" />}
+                title={tx('Nuk mund të ngarkohen makinat', 'Could not load cars')}
+                description={tx('Kontrolloni lidhjen dhe provoni përsëri.', 'Check your connection and try again.')}
+                action={<Button variant="outline" onClick={() => setReloadToken((n) => n + 1)}>{tx('Provo përsëri', 'Retry')}</Button>}
+              />
+            ) : loading && page === 1 ? (
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                {Array.from({ length: 6 }).map((_, i) => <VehicleCardSkeleton key={i} />)}
+              </div>
             ) : vehicles.length === 0 ? (
               <EmptyState
                 icon={<Car className="w-12 h-12" />}
-                title={t('search.noResults')}
-                description={t('common.noData')}
-                action={
-                  hasFilters ? (
-                    <Button variant="outline" onClick={clearFilters}>{t('search.filter.clear')}</Button>
-                  ) : null
-                }
+                title={tx('Asnjë makinë nuk përputhet', 'No cars match')}
+                description={datesValid
+                  ? tx('Provoni data të tjera ose hiqni disa filtra.', 'Try other dates or remove some filters.')
+                  : tx('Provoni të hiqni disa filtra.', 'Try removing some filters.')}
+                action={<Button variant="outline" onClick={clearAll}>{tx('Pastro gjithçka', 'Clear all')}</Button>}
               />
             ) : (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className={cn(
-                  'grid gap-4',
-                  viewMode === 'map' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'
+              <>
+                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {vehicles.map((v) => <VehicleCard key={v._id} vehicle={v} linkSearch={linkSearch} />)}
+                </div>
+                {page < pages && (
+                  <div className="text-center mt-8">
+                    <Button variant="outline" loading={loading} onClick={() => setPage((p) => p + 1)}>{tx('Shfaq më shumë', 'Show more')}</Button>
+                  </div>
                 )}
-              >
-                {vehicles.map((vehicle) => (
-                  <motion.div
-                    key={vehicle._id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    layout
-                  >
-                    <Card
-                      hover
-                      onClick={() => navigate(`/vehicles/${vehicle._id}`)}
-                      className={cn(
-                        'overflow-hidden',
-                        viewMode !== 'map' && 'flex flex-col sm:flex-row'
-                      )}
-                    >
-                      <div className={cn(
-                        'relative overflow-hidden',
-                        viewMode !== 'map' ? 'sm:w-72 h-48 sm:h-auto' : 'h-48'
-                      )}>
-                        <img
-                          src={vehicle.images?.[0] || 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=400'}
-                          alt={vehicle.title}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                        />
-                        <div className="absolute top-3 left-3 flex gap-2">
-                          <Badge variant={vehicle.availability ? 'accent' : 'warning'}>
-                            {vehicle.availability ? t('vehicle.available') : t('vehicle.unavailable')}
-                          </Badge>
-                          <Badge variant="primary">{t(`category.${vehicle.category}` as any)}</Badge>
-                        </div>
-                      </div>
-                      <CardContent className="flex-1 flex flex-col justify-between">
-                        <div>
-                          <h3 className="font-semibold text-lg">{vehicle.title}</h3>
-                          <p className="text-sm text-secondary-500">
-                            {vehicle.brand} {vehicle.model} {vehicle.year} &middot; {vehicle.transmission} &middot; {vehicle.fuelType}
-                          </p>
-                          <p className="text-xs text-secondary-400 mt-1 flex items-center gap-1">
-                            <MapIcon className="w-3 h-3" />
-                            {vehicle.location}
-                          </p>
-                          <div className="flex flex-wrap gap-2 mt-3">
-                            {vehicle.features?.slice(0, 3).map((f, i) => (
-                              <span key={i} className="text-xs bg-secondary-100 text-secondary-600 px-2 py-0.5 rounded-md">{f}</span>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
-                          <div>
-                            <span className="text-2xl font-bold text-primary">{formatPrice(vehicle.dailyPrice)}</span>
-                            <span className="text-sm text-secondary-400">/{t('vehicle.perDay')}</span>
-                          </div>
-                          {vehicle.rating > 0 && (
-                            <div className="flex items-center gap-1.5">
-                              <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                              <span className="font-medium">{vehicle.rating.toFixed(1)}</span>
-                              <span className="text-secondary-400 text-sm">({vehicle.numReviews})</span>
-                            </div>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
-              </motion.div>
+              </>
             )}
           </div>
         </div>
       </div>
+
+      <Modal isOpen={mobileFilters} onClose={() => setMobileFilters(false)} title={tx('Filtrat', 'Filters')}>
+        {FilterPanel}
+        <Button className="w-full mt-6" onClick={() => setMobileFilters(false)}>
+          {tx(`Shfaq ${total} makina`, `Show ${total} cars`)}
+        </Button>
+      </Modal>
     </div>
   );
 }

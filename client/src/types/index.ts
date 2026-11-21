@@ -35,7 +35,7 @@ export interface IVehicle {
   dailyPrice: number;
   weeklyDiscount: number;
   monthlyDiscount: number;
-  owner: IUser | string;
+  owner: IUser;
   business?: IBusiness | string;
   availability: boolean;
   status: 'pending' | 'approved' | 'rejected';
@@ -50,20 +50,44 @@ export interface IVehicle {
   updatedAt: string;
 }
 
+export type BookingStatus = 'pending' | 'confirmed' | 'active' | 'completed' | 'cancelled';
+export type PaymentStatus = 'pending' | 'paid' | 'refunded';
+
+export interface IBookingVehicle {
+  _id: string;
+  title: string;
+  brand: string;
+  model: string;
+  year: number;
+  images: string[];
+  dailyPrice: number;
+  location: string;
+  owner?: IUser;
+}
+
 export interface IBooking {
   _id: string;
-  user: IUser | string;
-  vehicle: IVehicle | string;
+  user: IUser;
+  vehicle: IBookingVehicle;
+  owner?: string;
   startDate: string;
   endDate: string;
+  days?: number;
+  dailyPrice?: number;
+  subtotal?: number;
+  discount?: number;
+  insuranceCost?: number;
   totalPrice: number;
-  status: 'pending' | 'confirmed' | 'active' | 'completed' | 'cancelled';
-  paymentStatus: 'pending' | 'paid' | 'refunded';
-  paymentMethod: string;
-  pickupLocation: string;
-  returnLocation: string;
+  status: BookingStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod?: 'cash' | 'card';
+  pickupLocation?: string;
+  returnLocation?: string;
   insurance: boolean;
-  driverInfo?: any;
+  message?: string;
+  driverInfo?: { phone?: string; licenseNumber?: string };
+  cancelledBy?: 'renter' | 'owner' | 'admin';
+  cancelReason?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -97,6 +121,7 @@ export interface INotification {
   message: string;
   read: boolean;
   relatedId?: string;
+  link?: string;
   createdAt: string;
 }
 

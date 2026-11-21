@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { translations, TranslationKey } from '@/i18n/translations';
 
 type Language = 'sq' | 'en';
@@ -6,28 +6,43 @@ type Language = 'sq' | 'en';
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
+  /** Look up a key from i18n/translations.ts */
   t: (key: TranslationKey) => string;
+  /** Inline translation for one-off strings: tx('Shqip', 'English') */
+  tx: (sq: string, en: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(() => {
+const readSaved = (): Language => {
+  try {
     const saved = localStorage.getItem('rentkosova-language');
-    return (saved === 'sq' || saved === 'en') ? saved : 'sq';
-  });
+    return saved === 'en' ? 'en' : 'sq';
+  } catch {
+    return 'sq';
+  }
+};
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguage] = useState<Language>(readSaved);
 
   useEffect(() => {
-    localStorage.setItem('rentkosova-language', language);
+    try { localStorage.setItem('rentkosova-language', language); } catch { /* private mode */ }
     document.documentElement.lang = language;
   }, [language]);
 
-  const t = (key: TranslationKey): string => {
-    return translations[language][key] || translations['en'][key] || key;
-  };
+  const t = useCallback(
+    (key: TranslationKey): string => {
+      const dict = translations[language] as Record<string, string>;
+      return dict[key] || (translations.en as Record<string, string>)[key] || key;
+    },
+    [language]
+  );
+
+  const tx = useCallback((sq: string, en: string) => (language === 'sq' ? sq : en), [language]);
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, tx }}>
       {children}
     </LanguageContext.Provider>
   );

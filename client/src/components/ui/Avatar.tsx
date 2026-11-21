@@ -1,25 +1,36 @@
-import { cn } from '@/lib/utils';
-import { User } from 'lucide-react';
+import { useState } from 'react';
+import { cn, initials } from '@/lib/utils';
 
 interface AvatarProps {
   src?: string;
   alt?: string;
+  firstName?: string;
+  lastName?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
 }
 
-export function Avatar({ src, alt = '', size = 'md', className }: AvatarProps) {
-  const sizes = {
-    sm: 'w-8 h-8',
-    md: 'w-10 h-10',
-    lg: 'w-14 h-14',
-    xl: 'w-20 h-20',
-  };
+const sizes = {
+  sm: 'w-8 h-8 text-xs',
+  md: 'w-10 h-10 text-sm',
+  lg: 'w-14 h-14 text-base',
+  xl: 'w-24 h-24 text-2xl',
+};
 
-  if (!src) {
+export function Avatar({ src, alt = '', firstName, lastName, size = 'md', className }: AvatarProps) {
+  const [broken, setBroken] = useState(false);
+
+  if (!src || broken) {
     return (
-      <div className={cn('rounded-full bg-primary-100 flex items-center justify-center', sizes[size], className)}>
-        <User className={cn('text-primary-600', size === 'sm' ? 'w-4 h-4' : 'w-6 h-6')} />
+      <div
+        className={cn(
+          'rounded-full bg-gradient-to-br from-primary-100 to-primary-200 text-primary-700 font-bold flex items-center justify-center flex-shrink-0',
+          sizes[size],
+          className
+        )}
+        aria-label={alt}
+      >
+        {initials(firstName, lastName) || '?'}
       </div>
     );
   }
@@ -28,7 +39,8 @@ export function Avatar({ src, alt = '', size = 'md', className }: AvatarProps) {
     <img
       src={src}
       alt={alt}
-      className={cn('rounded-full object-cover', sizes[size], className)}
+      onError={() => setBroken(true)}
+      className={cn('rounded-full object-cover flex-shrink-0', sizes[size], className)}
     />
   );
 }

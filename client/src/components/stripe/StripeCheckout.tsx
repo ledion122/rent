@@ -1,18 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
+import { Lock, Banknote } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { Button, LoadingSpinner } from '@/components/ui';
 import { paymentService } from '@/services/paymentService';
-import toast from 'react-hot-toast';
+import { formatPrice, getErrorMessage } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
-const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
-const stripePromise = stripeKey && !stripeKey.includes('placeholder')
-  ? loadStripe(stripeKey)
-  : null;
+const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string | undefined;
+const stripePromise = stripeKey && !stripeKey.includes('placeholder') ? loadStripe(stripeKey) : null;
 
-function CheckoutForm({ bookingId, amount, onSuccess, onClose }: { bookingId: string; amount: number; onSuccess: () => void; onClose: () => void }) {
+function CheckoutForm({ bookingId, amount, onPaid, onClose }: { bookingId: string; amount: number; onPaid: () => void; onClose: () => void }) {
   const stripe = useStripe();
   const elements = useElements();
+  const { tx } = useLanguage();
   const [processing, setProcessing] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -20,40 +22,35 @@ function CheckoutForm({ bookingId, amount, onSuccess, onClose }: { bookingId: st
     if (!stripe || !elements) return;
     setProcessing(true);
 
-    const { error, paymentIntent } = await stripe.confirmPayment({
-      elements,
-      redirect: 'if_required',
-    });
+    const { error, paymentIntent } = await stripe.confirmPayment({ elements, redirect: 'if_required' });
 
     if (error) {
-      toast.error(error.message || 'Pagesa dështoi');
+      toast.error(error.message || tx('Pagesa dështoi', 'Payment failed'));
       setProcessing(false);
       return;
     }
 
-    if (paymentIntent && paymentIntent.status === 'succeeded') {
+    if (paymentIntent?.status === 'succeeded') {
       try {
         await paymentService.confirmPayment(bookingId, 'card');
-        toast.success('Pagesa u krye me sukses!');
-        onSuccess();
-      } catch {
-        toast.error('Rezervimi u krye por konfirmimi dështoi. Kontakto pronarin.');
+        toast.success(tx('Pagesa u krye me sukses!', 'Payment successful!'));
+        onPaid();
+      } catch (err) {
+        toast.error(getErrorMessage(err, tx('Pagesa u krye, por konfirmimi vonohet. Rifreskoni pas pak.', 'Payment went through but confirmation is delayed. Refresh shortly.')));
       }
     }
     setProcessing(false);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <PaymentElement />
-      {processing ? (
-        <div className="flex justify-center py-4"><LoadingSpinner size="sm" /></div>
-      ) : (
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" className="flex-1" onClick={onClose}>Anulo</Button>
-          <Button type="submit" className="flex-1" disabled={!stripe}>Paguaj {amount}€</Button>
-        </div>
-      )}
+      <div className="flex gap-2">
+        <Button variant="outline" className="flex-1" onClick={onClose} disabled={processing}>{tx('Anulo', 'Cancel')}</Button>
+        <Button type="submit" className="flex-1" loading={processing} disabled={!stripe}>
+          <Lock className="w-4 h-4" /> {tx('Paguaj', 'Pay')} {formatPrice(amount)}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -61,39 +58,54 @@ function CheckoutForm({ bookingId, amount, onSuccess, onClose }: { bookingId: st
 interface Props {
   bookingId: string;
   amount: number;
-  clientSecret: string | null;
-  testMode?: boolean;
-  onSuccess: () => void;
+  onPaid: () => void;
   onClose: () => void;
 }
 
-export default function StripeCheckout({ bookingId, amount, clientSecret, testMode, onSuccess, onClose }: Props) {
-  const [paid, setPaid] = useState(false);
+/** Creates (or reuses) a payment intent for a confirmed booking and shows the card form. */
+export default function StripeCheckout({ bookingId, amount, onPaid, onClose }: Props) {
+  const { tx } = useLanguage();
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
+  const [error, setError] = useState('');
 
-  if (testMode || !clientSecret) {
+  useEffect(() => {
+    let alive = true;
+    paymentService
+      .createPaymentIntent(bookingId)
+      .then(({ data }) => {
+        if (!alive) return;
+        if (!data.clientSecret || !stripePromise) setState('unavailable');
+        else {
+          setClientSecret(data.clientSecret);
+          setState('ready');
+        }
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setError(getErrorMessage(err));
+        setState('error');
+      });
+    return () => { alive = false; };
+  }, [bookingId]);
+
+  if (state === 'loading') return <LoadingSpinner className="py-10" />;
+
+  if (state === 'unavailable' || state === 'error') {
     return (
-      <div className="space-y-4 p-4 bg-yellow-50 rounded-xl text-sm text-center">
-        <p className="font-semibold text-yellow-700">Stripe nuk është konfiguruar ende</p>
-        <p className="text-yellow-600">Pagesa do të bëhet me para në dorë te pronari.</p>
-        <Button onClick={onSuccess}>Vazhdo</Button>
-      </div>
-    );
-  }
-
-  if (paid) return null;
-
-  if (!stripePromise) {
-    return (
-      <div className="space-y-4 p-4 bg-yellow-50 rounded-xl text-sm text-center">
-        <p className="text-yellow-700">Paguaj me para në dorë te pronari</p>
-        <Button onClick={onSuccess}>Konfirmo</Button>
+      <div className="space-y-4 text-center">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto"><Banknote className="w-6 h-6" /></div>
+        <p className="text-sm text-secondary-600">
+          {state === 'error' ? error : tx('Pagesa online nuk është aktive ende. Paguani cash te pronari kur ta merrni makinën.', 'Online payment is not active yet. Pay the owner in cash at pick-up.')}
+        </p>
+        <Button variant="outline" className="w-full" onClick={onClose}>{tx('Në rregull', 'OK')}</Button>
       </div>
     );
   }
 
   return (
-    <Elements stripe={stripePromise} options={{ clientSecret }}>
-      <CheckoutForm bookingId={bookingId} amount={amount} onSuccess={() => { setPaid(true); onSuccess(); }} onClose={onClose} />
+    <Elements stripe={stripePromise} options={{ clientSecret: clientSecret!, appearance: { theme: 'stripe', variables: { colorPrimary: '#2563EB', borderRadius: '12px' } } }}>
+      <CheckoutForm bookingId={bookingId} amount={amount} onPaid={onPaid} onClose={onClose} />
     </Elements>
   );
 }

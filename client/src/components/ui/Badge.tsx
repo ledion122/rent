@@ -6,18 +6,14 @@ interface BadgeProps {
   className?: string;
 }
 
-export function Badge({ variant = 'default', children, className }: BadgeProps) {
-  const variants = {
-    default: 'bg-secondary-100 text-secondary-700',
-    primary: 'badge-primary',
-    accent: 'badge-accent',
-    warning: 'badge-warning',
-    danger: 'badge-danger',
-  };
+const variants = {
+  default: 'bg-secondary-100 text-secondary-700 ring-1 ring-inset ring-secondary-200',
+  primary: 'badge-primary',
+  accent: 'badge-accent',
+  warning: 'badge-warning',
+  danger: 'badge-danger',
+};
 
-  return (
-    <span className={cn('badge', variants[variant], className)}>
-      {children}
-    </span>
-  );
+export function Badge({ variant = 'default', children, className }: BadgeProps) {
+  return <span className={cn('badge', variants[variant], className)}>{children}</span>;
 }

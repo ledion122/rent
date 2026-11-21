@@ -3,8 +3,13 @@ const errorHandler = (err, req, res, next) => {
   let message = err.message || 'Internal Server Error';
 
   if (err.name === 'CastError') {
-    statusCode = 400;
-    message = 'Resource not found';
+    statusCode = 404;
+    message = 'Nuk u gjet';
+  }
+
+  if (err.type === 'entity.too.large') {
+    statusCode = 413;
+    message = 'Të dhënat janë shumë të mëdha. Provoni me më pak foto ose foto më të vogla.';
   }
 
   if (err.code === 11000) {

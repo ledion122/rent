@@ -3,14 +3,14 @@ import { Car, Facebook, Instagram, Linkedin, Mail, Phone, MapPin } from 'lucide-
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function Footer() {
-  const { t, language } = useLanguage();
+  const { t, tx } = useLanguage();
 
   const quickLinks = [
-    { label: t('footer.about'), path: '#' },
-    { label: t('footer.contact'), path: '#' },
-    { label: t('footer.faq'), path: '#' },
-    { label: t('footer.terms'), path: '#' },
-    { label: t('footer.privacy'), path: '#' },
+    { label: tx('Gjej makinë', 'Find a car'), path: '/search' },
+    { label: tx('Jep makinën me qira', 'List your car'), path: '/list-vehicle' },
+    { label: tx('Rezervimet e mia', 'My trips'), path: '/dashboard' },
+    { label: tx('Paneli i pronarit', 'Host panel'), path: '/owner-dashboard' },
+    { label: tx('Ndihmë', 'Help'), path: '/ai-assistant' },
   ];
 
   const categories = [
@@ -39,13 +39,13 @@ export default function Footer() {
               {t('footer.description')}
             </p>
             <div className="flex gap-3">
-              <a href="#" className="w-10 h-10 rounded-xl bg-secondary-800 flex items-center justify-center hover:bg-primary transition-colors">
+              <a href="https://facebook.com" target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary-800 flex items-center justify-center hover:bg-primary transition-colors">
                 <Facebook className="w-4 h-4" />
               </a>
-              <a href="#" className="w-10 h-10 rounded-xl bg-secondary-800 flex items-center justify-center hover:bg-primary transition-colors">
+              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary-800 flex items-center justify-center hover:bg-primary transition-colors">
                 <Instagram className="w-4 h-4" />
               </a>
-              <a href="#" className="w-10 h-10 rounded-xl bg-secondary-800 flex items-center justify-center hover:bg-primary transition-colors">
+              <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="w-10 h-10 rounded-xl bg-secondary-800 flex items-center justify-center hover:bg-primary transition-colors">
                 <Linkedin className="w-4 h-4" />
               </a>
             </div>
@@ -93,7 +93,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2 text-secondary-400 text-sm">
                 <Mail className="w-4 h-4 text-primary" />
-                info@rentkosova.com
+                <a href="mailto:info@rentkosova.com" className="hover:text-white">info@rentkosova.com</a>
               </li>
             </ul>
           </div>

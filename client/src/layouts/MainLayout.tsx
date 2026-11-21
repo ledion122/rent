@@ -1,38 +1,37 @@
-import { Outlet, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { useEffect } from 'react';
+import { Outlet, useLocation, Link } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function MainLayout() {
   const location = useLocation();
-  const navigate = useNavigate();
+  const { tx } = useLanguage();
   const isHome = location.pathname === '/';
+  const hideAssistant = location.pathname.startsWith('/ai-assistant') || location.pathname.startsWith('/vehicles/');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [location.pathname]);
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className={`flex-1 ${isHome ? '' : 'pt-16'}`}>
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.2 }}
-        >
-          <Outlet />
-        </motion.div>
+        <Outlet />
       </main>
       <Footer />
 
-      {/* AI Assistant Floating Button */}
-      <button
-        onClick={() => navigate('/ai-assistant')}
-        className="fixed bottom-6 right-6 z-40 w-14 h-14 bg-gradient-to-br from-primary to-primary-700 text-white rounded-2xl shadow-soft-lg hover:shadow-xl hover:-translate-y-1 active:scale-95 transition-all duration-300 flex items-center justify-center"
-      >
-        <MessageCircle className="w-6 h-6" />
-      </button>
+      {!hideAssistant && (
+        <Link
+          to="/ai-assistant"
+          aria-label={tx('Asistenti', 'Assistant')}
+          className="fixed bottom-5 right-5 z-40 p-3.5 bg-secondary-900 text-white rounded-2xl shadow-soft-lg hover:bg-primary-600 hover:-translate-y-0.5 transition-all"
+        >
+          <MessageCircle className="w-6 h-6" />
+        </Link>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ export { default as Select } from './Select';
 export { Badge } from './Badge';
 export { Card, CardHeader, CardContent, CardFooter } from './Card';
 export { Modal } from './Modal';
+export { ConfirmDialog } from './ConfirmDialog';
 export { Avatar } from './Avatar';
 export { StarRating } from './StarRating';
 export { LoadingSpinner } from './LoadingSpinner';

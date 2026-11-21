@@ -236,9 +236,17 @@ exports.getAnalytics = async (req, res, next) => {
       { $limit: 12 },
     ]);
 
+    const vehicleCategories = await Vehicle.aggregate([
+      { $group: { _id: '$category', count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+    ]);
+    const activeRentals = await Booking.countDocuments({ status: 'active' });
+
     res.json({
       success: true,
       analytics: {
+        vehicleCategories,
+        activeRentals,
         totalUsers,
         totalBusinesses,
         totalVehicles,

@@ -51,7 +51,7 @@ export default {
           800: '#065F46',
           900: '#064E3B',
         },
-        surface: '#F8FAFC',
+        surface: '#F5F7FA',
         background: '#FFFFFF',
         glass: {
           light: 'rgba(255, 255, 255, 0.7)',
@@ -64,8 +64,8 @@ export default {
         sm: 'calc(var(--radius) - 4px)',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         'soft': '0 2px 10px rgba(0, 0, 0, 0.05)',

@@ -1,146 +1,125 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet.markercluster';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { useLanguage } from '@/contexts/LanguageContext';
 import { formatPrice } from '@/lib/utils';
-import { Badge } from '@/components/ui';
 import { IVehicle } from '@/types';
 import { vehicleService } from '@/services/vehicleService';
 
-// Fix Leaflet default icon issue
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+// Fix Leaflet default icon paths when bundled.
+delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 });
 
-const vehicleIcon = new L.DivIcon({
-  className: 'custom-marker',
-  html: `<div style="background:white;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.2);border:2px solid #2563EB;">
-    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.5a1 1 0 0 0-.8.4L2 11v5h1m2 0H2m0 0V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v3"/><path d="M5 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/><path d="M15 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg>
-  </div>`,
-  iconSize: [40, 40],
-  iconAnchor: [20, 20],
-});
+const priceIcon = (price: number) =>
+  L.divIcon({
+    className: 'custom-marker',
+    html: `<div style="background:#0F172A;color:#fff;border-radius:999px;padding:4px 10px;font:700 12px 'Plus Jakarta Sans',sans-serif;box-shadow:0 4px 12px rgba(15,23,42,.25);border:2px solid #fff;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block">${formatPrice(price)}</div>`,
+    iconSize: [0, 0],
+  });
 
 interface KosovoMapProps {
   vehicles?: IVehicle[];
   height?: string;
-  showAll?: boolean;
-  filters?: any;
-}
-
-function MapUpdater({ filters }: { filters?: any }) {
-  const map = useMap();
-  useEffect(() => {
-    if (filters?.center) {
-      map.setView(filters.center, filters.zoom || 10);
-    }
-  }, [filters]);
-  return null;
+  /** Search query carried to the vehicle page (e.g. selected dates). */
+  linkSearch?: string;
 }
 
 function MarkerCluster({ vehicles, onNavigate }: { vehicles: IVehicle[]; onNavigate: (id: string) => void }) {
   const map = useMap();
-  const clusterGroupRef = useRef<L.MarkerClusterGroup | null>(null);
+  const navigateRef = useRef(onNavigate);
+  navigateRef.current = onNavigate;
 
   useEffect(() => {
-    if (!map) return;
-
-    if (clusterGroupRef.current) {
-      map.removeLayer(clusterGroupRef.current);
-    }
-
-    const mcg = L.markerClusterGroup({
+    const group = L.markerClusterGroup({
       chunkedLoading: true,
       maxClusterRadius: 50,
-      iconCreateFunction: (cluster) => {
-        const count = cluster.getChildCount();
-        return L.divIcon({
-          html: `<div style="background:#2563EB;color:white;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.2);">${count}</div>`,
+      iconCreateFunction: (cluster) =>
+        L.divIcon({
+          html: `<div style="background:#2563EB;color:#fff;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.2)">${cluster.getChildCount()}</div>`,
           className: 'custom-marker-cluster',
           iconSize: L.point(40, 40),
-        });
-      },
+        }),
     });
 
-    vehicles
-      .filter(v => v.coordinates?.lat && v.coordinates?.lng)
-      .forEach((vehicle) => {
-        const marker = L.marker([vehicle.coordinates.lat, vehicle.coordinates.lng], { icon: vehicleIcon });
-        const popupContent = document.createElement('div');
-        popupContent.className = 'vehicle-marker cursor-pointer';
-        popupContent.innerHTML = `
-          <div style="display:flex;gap:12px;">
-            ${vehicle.images?.[0] ? `<img src="${vehicle.images[0]}" alt="${vehicle.title}" style="width:80px;height:64px;border-radius:8px;object-fit:cover;" />` : ''}
-            <div style="flex:1;min-width:0;">
-              <h4 style="font-weight:600;font-size:14px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${vehicle.title}</h4>
-              <p style="color:#2563EB;font-weight:700;font-size:14px;margin:4px 0;">${formatPrice(vehicle.dailyPrice)}/ditë</p>
-              <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
-                <span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:500;background:${vehicle.availability ? '#D1FAE5' : '#FEF3C7'};color:${vehicle.availability ? '#065F46' : '#92400E'};">${vehicle.availability ? 'Në Disponim' : 'E Pa Disponueshme'}</span>
-                <span style="font-size:10px;color:#94A3B8;text-transform:uppercase;">${vehicle.category}</span>
-              </div>
-            </div>
-          </div>
-        `;
-        popupContent.addEventListener('click', () => onNavigate(vehicle._id));
-        marker.bindPopup(popupContent, { maxWidth: 280, className: '' });
-        mcg.addLayer(marker);
-      });
+    const withCoords = vehicles.filter((v) => Number.isFinite(v.coordinates?.lat) && Number.isFinite(v.coordinates?.lng));
 
-    map.addLayer(mcg);
-    clusterGroupRef.current = mcg;
+    withCoords.forEach((vehicle) => {
+      const marker = L.marker([vehicle.coordinates.lat, vehicle.coordinates.lng], { icon: priceIcon(vehicle.dailyPrice) });
+
+      // Built with DOM APIs (textContent), never innerHTML, so user-entered titles cannot inject HTML.
+      const popup = document.createElement('div');
+      popup.className = 'vehicle-marker';
+      popup.style.cursor = 'pointer';
+      popup.style.display = 'flex';
+      popup.style.gap = '10px';
+      if (vehicle.images?.[0]) {
+        const img = document.createElement('img');
+        img.src = vehicle.images[0];
+        img.alt = '';
+        img.style.cssText = 'width:84px;height:64px;border-radius:10px;object-fit:cover;flex-shrink:0';
+        popup.appendChild(img);
+      }
+      const info = document.createElement('div');
+      info.style.minWidth = '0';
+      const title = document.createElement('div');
+      title.textContent = vehicle.title;
+      title.style.cssText = 'font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px';
+      const loc = document.createElement('div');
+      loc.textContent = vehicle.location;
+      loc.style.cssText = 'font-size:11px;color:#64748B;margin-top:2px';
+      const price = document.createElement('div');
+      price.textContent = `${formatPrice(vehicle.dailyPrice)} / ditë`;
+      price.style.cssText = 'font-weight:800;font-size:13px;color:#2563EB;margin-top:6px';
+      info.append(title, loc, price);
+      popup.appendChild(info);
+      popup.addEventListener('click', () => navigateRef.current(vehicle._id));
+
+      marker.bindPopup(popup, { maxWidth: 280 });
+      group.addLayer(marker);
+    });
+
+    map.addLayer(group);
+    if (withCoords.length > 1) {
+      map.fitBounds(group.getBounds(), { padding: [40, 40], maxZoom: 12 });
+    }
 
     return () => {
-      if (clusterGroupRef.current) {
-        map.removeLayer(clusterGroupRef.current);
-      }
+      map.removeLayer(group);
     };
   }, [map, vehicles]);
 
   return null;
 }
 
-export default function KosovoMap({ vehicles: propVehicles, height = '500px', showAll = true, filters }: KosovoMapProps) {
-  const [vehicles, setVehicles] = useState<IVehicle[]>(propVehicles || []);
-  const { t } = useLanguage();
+export default function KosovoMap({ vehicles: propVehicles, height = '500px', linkSearch = '' }: KosovoMapProps) {
+  const [loaded, setLoaded] = useState<IVehicle[]>([]);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!propVehicles && showAll) {
-      loadVehicles();
-    }
-  }, []);
+    if (propVehicles) return;
+    let alive = true;
+    vehicleService
+      .getAll({ limit: 100 })
+      .then(({ data }) => alive && setLoaded(data.vehicles || []))
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [propVehicles]);
 
-  const loadVehicles = async () => {
-    try {
-      const { data } = await vehicleService.getAll({ limit: 100 });
-      setVehicles(data.data || data.vehicles || []);
-    } catch {
-      // ignore
-    }
-  };
-
-  const allVehicles = propVehicles || vehicles;
+  const vehicles = propVehicles || loaded;
 
   return (
-    <div style={{ height, width: '100%' }} className="rounded-2xl overflow-hidden shadow-soft-md">
-      <MapContainer
-        center={[42.6026, 20.9029]}
-        zoom={8}
-        style={{ height: '100%', width: '100%' }}
-        scrollWheelZoom={true}
-      >
+    <div style={{ height, width: '100%' }} className="rounded-2xl overflow-hidden isolate">
+      <MapContainer center={[42.6026, 20.9029]} zoom={8} style={{ height: '100%', width: '100%' }} scrollWheelZoom={false}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <MapUpdater filters={filters} />
-        <MarkerCluster vehicles={allVehicles} onNavigate={(id) => navigate(`/vehicles/${id}`)} />
+        <MarkerCluster vehicles={vehicles} onNavigate={(id) => navigate(`/vehicles/${id}${linkSearch}`)} />
       </MapContainer>
     </div>
   );

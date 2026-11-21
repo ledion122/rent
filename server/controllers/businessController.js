@@ -74,7 +74,14 @@ exports.updateBusiness = async (req, res, next) => {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
-    business = await Business.findByIdAndUpdate(req.params.id, req.body, {
+    // Verification, rating and ownership are not editable by the owner.
+    const allowed = ['companyName', 'registrationNumber', 'logo', 'banner', 'description', 'address', 'city', 'phone', 'email', 'website'];
+    const updates = {};
+    allowed.forEach((k) => {
+      if (req.body[k] !== undefined) updates[k] = req.body[k];
+    });
+
+    business = await Business.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true,
     });

@@ -1,234 +1,145 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Car, Mail, Lock, User, Phone, Eye, EyeOff, ArrowRight, UserCircle, Building2 } from 'lucide-react';
-import { useLanguage } from '@/contexts/LanguageContext';
-import { useAuth } from '@/contexts/AuthContext';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
-import { cn } from '@/lib/utils';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Mail, Lock, User, Phone, Eye, EyeOff, ArrowRight, UserCircle, Building2, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth, RegisterInput } from '@/contexts/AuthContext';
+import { Button, Input } from '@/components/ui';
+import { cn, getErrorMessage } from '@/lib/utils';
+import AuthShell from './AuthShell';
+
+type FromState = { from?: { pathname: string; search?: string } } | null;
 
 export default function Register() {
-  const { t } = useLanguage();
-  const { register } = useAuth();
+  const { tx } = useLanguage();
+  const { register, user } = useAuth();
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
+  const location = useLocation();
+  const from = (location.state as FromState)?.from;
+  const redirectTo = from ? `${from.pathname}${from.search || ''}` : '/';
+
+  const [form, setForm] = useState<RegisterInput & { confirmPassword: string }>({
     firstName: '', lastName: '', email: '', phone: '', password: '', confirmPassword: '', role: 'individual',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [touched, setTouched] = useState(false);
 
-  const updateField = (field: string, value: string) => setFormData(prev => ({ ...prev, [field]: value }));
+  if (user) return <Navigate to={redirectTo} replace />;
+
+  const update = (field: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
+
+  const errors = {
+    email: form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email) ? tx('Email-i nuk është i vlefshëm', 'Invalid email') : '',
+    password: form.password && form.password.length < 6 ? tx('Të paktën 6 karaktere', 'At least 6 characters') : '',
+    confirmPassword: form.confirmPassword && form.confirmPassword !== form.password ? tx('Fjalëkalimet nuk përputhen', 'Passwords do not match') : '',
+  };
+  const valid = form.firstName.trim() && form.lastName.trim() && form.email && form.password.length >= 6
+    && form.password === form.confirmPassword && !errors.email && acceptTerms;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.password !== formData.confirmPassword) {
-      toast.error('Passwordet nuk përputhen');
-      return;
-    }
-    if (!acceptTerms) {
-      toast.error('Ju lutem pranoni kushtet');
-      return;
-    }
+    setTouched(true);
+    if (!valid) return;
     setLoading(true);
     try {
-      const { confirmPassword, ...data } = formData;
-      await register(data);
-      toast.success(t('auth.registerSuccess'));
-      navigate('/');
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || t('common.error'));
+      const { confirmPassword: _c, ...data } = form;
+      await register({ ...data, email: data.email.trim(), firstName: data.firstName.trim(), lastName: data.lastName.trim() });
+      toast.success(tx('Llogaria u krijua! Mirë se erdhe.', 'Account created! Welcome.'));
+      navigate(from ? redirectTo : form.role === 'business' ? '/list-vehicle' : '/search', { replace: true });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
   };
 
+  const roles = [
+    { value: 'individual' as const, icon: UserCircle, label: tx('Person privat', 'Individual'), hint: tx('Marr me qira ose jap makinën time', 'Rent cars or share my own') },
+    { value: 'business' as const, icon: Building2, label: tx('Kompani rent-a-car', 'Rental company'), hint: tx('Menaxhoj një flotë automjetesh', 'I manage a fleet') },
+  ];
+
   return (
-    <div className="min-h-screen flex">
-      {/* Left - Brand Side */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="hidden lg:flex w-1/2 bg-gradient-to-br from-accent via-accent-600 to-accent-900 relative overflow-hidden"
-      >
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-20 left-20 w-64 h-64 bg-white rounded-full blur-3xl" />
-          <div className="absolute bottom-20 right-20 w-48 h-48 bg-primary rounded-full blur-3xl" />
-        </div>
-        <div className="relative z-10 flex flex-col justify-between p-16">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center">
-              <Car className="w-6 h-6 text-accent" />
-            </div>
-            <span className="text-2xl font-bold text-white">RentKosova</span>
-          </Link>
-          <div>
-            <h1 className="text-4xl font-bold text-white mb-4">Bashkohu me ne!</h1>
-            <p className="text-white/60 text-lg">{t('home.cta.subtitle')}</p>
-          </div>
-          <div className="flex gap-6 text-white/40 text-sm">
-            <span>&copy; 2024 RentKosova</span>
-            <a href="#" className="hover:text-white transition-colors">{t('footer.terms')}</a>
-            <a href="#" className="hover:text-white transition-colors">{t('footer.privacy')}</a>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Right - Form Side */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-white">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md"
-        >
-          <div className="lg:hidden flex justify-center mb-8">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-accent rounded-xl flex items-center justify-center">
-                <Car className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-bold">Rent<span className="text-accent">Kosova</span></span>
-            </Link>
-          </div>
-
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-secondary-900">{t('auth.register')}</h1>
-            <p className="text-secondary-500 mt-2">
-              {t('auth.haveAccount')}{' '}
-              <Link to="/login" className="text-accent font-medium hover:underline">
-                {t('auth.login')}
-              </Link>
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Role Selection */}
-            <div>
-              <label className="block text-sm font-medium text-secondary-700 mb-2">{t('auth.role')}</label>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { value: 'individual', icon: UserCircle, label: t('auth.individual') },
-                  { value: 'business', icon: Building2, label: 'Business' },
-                ].map(role => (
-                  <button
-                    key={role.value}
-                    type="button"
-                    onClick={() => updateField('role', role.value)}
-                    className={cn(
-                      'flex items-center gap-3 p-4 rounded-xl border-2 transition-all',
-                      formData.role === role.value
-                        ? 'border-accent bg-accent-50'
-                        : 'border-gray-200 hover:border-gray-300'
-                    )}
-                  >
-                    <role.icon className={cn('w-5 h-5', formData.role === role.value ? 'text-accent' : 'text-secondary-400')} />
-                    <span className={cn('font-medium text-sm', formData.role === role.value ? 'text-accent' : 'text-secondary-600')}>
-                      {role.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <Input
-                label={t('auth.firstName')}
-                placeholder="John"
-                value={formData.firstName}
-                onChange={(e) => updateField('firstName', e.target.value)}
-                icon={<User className="w-4 h-4" />}
-                required
-              />
-              <Input
-                label={t('auth.lastName')}
-                placeholder="Doe"
-                value={formData.lastName}
-                onChange={(e) => updateField('lastName', e.target.value)}
-                icon={<User className="w-4 h-4" />}
-                required
-              />
-            </div>
-
-            <Input
-              label={t('auth.email')}
-              type="email"
-              placeholder="your@email.com"
-              value={formData.email}
-              onChange={(e) => updateField('email', e.target.value)}
-              icon={<Mail className="w-4 h-4" />}
-              required
-            />
-            <Input
-              label={t('auth.phone')}
-              type="tel"
-              placeholder="+383 44 000 000"
-              value={formData.phone}
-              onChange={(e) => updateField('phone', e.target.value)}
-              icon={<Phone className="w-4 h-4" />}
-            />
-
-            <div className="relative">
-              <Input
-                label={t('auth.password')}
-                type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
-                value={formData.password}
-                onChange={(e) => updateField('password', e.target.value)}
-                icon={<Lock className="w-4 h-4" />}
-                required
-              />
+    <AuthShell
+      title={tx('Krijo llogari', 'Create account')}
+      subtitle={<>{tx('Ke llogari?', 'Already have an account?')} <Link to="/login" state={location.state} className="text-primary-600 font-semibold hover:underline">{tx('Kyçu', 'Log in')}</Link></>}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div className="grid grid-cols-2 gap-3">
+          {roles.map((role) => {
+            const active = form.role === role.value;
+            return (
               <button
+                key={role.value}
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-[38px] text-secondary-400 hover:text-secondary-600"
+                onClick={() => update('role', role.value)}
+                className={cn(
+                  'relative text-left p-4 rounded-2xl border-2 transition-all',
+                  active ? 'border-primary-500 bg-primary-50/60' : 'border-gray-200 hover:border-gray-300'
+                )}
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {active && <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-primary-600 text-white flex items-center justify-center"><Check className="w-3 h-3" /></span>}
+                <role.icon className={cn('w-6 h-6 mb-2', active ? 'text-primary-600' : 'text-secondary-400')} />
+                <span className="block font-semibold text-sm">{role.label}</span>
+                <span className="block text-xs text-secondary-500 mt-0.5">{role.hint}</span>
               </button>
-            </div>
+            );
+          })}
+        </div>
 
-            <Input
-              label="Konfirmo Fjalëkalimin"
-              type="password"
-              placeholder="••••••••"
-              value={formData.confirmPassword}
-              onChange={(e) => updateField('confirmPassword', e.target.value)}
-              icon={<Lock className="w-4 h-4" />}
-              required
-            />
+        <div className="grid grid-cols-2 gap-3">
+          <Input label={tx('Emri', 'First name')} autoComplete="given-name" value={form.firstName} onChange={(e) => update('firstName', e.target.value)} icon={<User className="w-4 h-4" />} error={touched && !form.firstName.trim() ? tx('I detyrueshëm', 'Required') : ''} />
+          <Input label={tx('Mbiemri', 'Last name')} autoComplete="family-name" value={form.lastName} onChange={(e) => update('lastName', e.target.value)} error={touched && !form.lastName.trim() ? tx('I detyrueshëm', 'Required') : ''} />
+        </div>
 
-            <label className="flex items-start gap-2 text-sm text-secondary-600">
-              <input
-                type="checkbox"
-                checked={acceptTerms}
-                onChange={(e) => setAcceptTerms(e.target.checked)}
-                className="mt-0.5 rounded border-gray-300 text-accent focus:ring-accent"
-              />
-              <span>Pranoj <a href="#" className="text-accent hover:underline">{t('footer.terms')}</a> dhe <a href="#" className="text-accent hover:underline">{t('footer.privacy')}</a></span>
-            </label>
+        <Input label="Email" type="email" autoComplete="email" placeholder="emri@email.com" value={form.email} onChange={(e) => update('email', e.target.value)} icon={<Mail className="w-4 h-4" />} error={errors.email || (touched && !form.email ? tx('I detyrueshëm', 'Required') : '')} />
+        <Input
+          label={tx('Telefoni', 'Phone')}
+          type="tel"
+          autoComplete="tel"
+          placeholder="+383 44 000 000"
+          value={form.phone}
+          onChange={(e) => update('phone', e.target.value)}
+          icon={<Phone className="w-4 h-4" />}
+          hint={tx('Pronari/klienti ju kontakton në këtë numër pas rezervimit', 'Shared with the other party after a booking')}
+        />
 
-            <Button
-              type="submit"
-              className="w-full py-3 rounded-xl"
-              size="lg"
-              loading={loading}
-              disabled={!formData.firstName || !formData.lastName || !formData.email || !formData.password || !acceptTerms}
-            >
-              {t('auth.register')}
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          </form>
+        <Input
+          label={tx('Fjalëkalimi', 'Password')}
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="new-password"
+          placeholder={tx('Të paktën 6 karaktere', 'At least 6 characters')}
+          value={form.password}
+          onChange={(e) => update('password', e.target.value)}
+          icon={<Lock className="w-4 h-4" />}
+          error={errors.password}
+          trailing={
+            <button type="button" onClick={() => setShowPassword((s) => !s)} className="text-secondary-400 hover:text-secondary-600" aria-label={tx('Shfaq fjalëkalimin', 'Show password')}>
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          }
+        />
+        <Input
+          label={tx('Përsërit fjalëkalimin', 'Confirm password')}
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="new-password"
+          value={form.confirmPassword}
+          onChange={(e) => update('confirmPassword', e.target.value)}
+          icon={<Lock className="w-4 h-4" />}
+          error={errors.confirmPassword}
+        />
 
-          <div className="mt-8 text-center">
-            <p className="text-sm text-secondary-400">
-              {t('auth.haveAccount')}{' '}
-              <Link to="/login" className="text-accent font-semibold hover:underline">
-                {t('auth.login')}
-              </Link>
-            </p>
-          </div>
-        </motion.div>
-      </div>
-    </div>
+        <label className="flex items-start gap-2.5 text-sm text-secondary-600 cursor-pointer">
+          <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5 w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+          <span>{tx('Pranoj kushtet e përdorimit dhe politikën e privatësisë', 'I accept the terms of service and privacy policy')}</span>
+        </label>
+        {touched && !acceptTerms && <p className="text-xs text-red-600 -mt-2">{tx('Duhet të pranoni kushtet', 'You must accept the terms')}</p>}
+
+        <Button type="submit" className="w-full" size="lg" loading={loading}>
+          {tx('Krijo llogarinë', 'Create account')} <ArrowRight className="w-4 h-4" />
+        </Button>
+      </form>
+    </AuthShell>
   );
 }

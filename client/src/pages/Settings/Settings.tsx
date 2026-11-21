@@ -1,185 +1,125 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Globe, Moon, Sun, Bell, Shield, Trash2, Save, Eye, EyeOff, Lock, User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Globe, Lock, Trash2, Eye, EyeOff } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button, Card, CardContent, Input, Modal } from '@/components/ui';
-import { cn } from '@/lib/utils';
-import toast from 'react-hot-toast';
+import { userService } from '@/services/userService';
+import { Button, Input, Modal } from '@/components/ui';
+import { cn, getErrorMessage } from '@/lib/utils';
 
 export default function Settings() {
-  const { t, language, setLanguage } = useLanguage();
-  const { user } = useAuth();
-  const [darkMode, setDarkMode] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [passwords, setPasswords] = useState({ current: '', new: '', confirm: '' });
-  const [showPwd, setShowPwd] = useState({ current: false, new: false, confirm: false });
+  const { language, setLanguage, tx } = useLanguage();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [pwd, setPwd] = useState({ current: '', next: '', confirm: '' });
+  const [show, setShow] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
-  const toggleDark = () => {
-    setDarkMode(!darkMode);
-    document.documentElement.classList.toggle('dark');
-  };
+  const pwdError = pwd.next && pwd.next.length < 6
+    ? tx('Të paktën 6 karaktere', 'At least 6 characters')
+    : pwd.confirm && pwd.confirm !== pwd.next ? tx('Fjalëkalimet nuk përputhen', 'Passwords do not match') : '';
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const changePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passwords.new !== passwords.confirm) {
-      toast.error('Passwordet nuk përputhen');
-      return;
+    if (pwdError || !pwd.current || !pwd.next) return;
+    setSaving(true);
+    try {
+      await userService.changePassword(pwd.current, pwd.next);
+      toast.success(tx('Fjalëkalimi u ndryshua', 'Password changed'));
+      setPwd({ current: '', next: '', confirm: '' });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
-    toast.success('Fjalëkalimi u ndryshua me sukses');
-    setPasswords({ current: '', new: '', confirm: '' });
   };
 
-  const notifications = [
-    { id: 'booking', label: 'Booking Updates', enabled: true },
+  const deleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await userService.deleteAccount();
+      await logout();
+      toast.success(tx('Llogaria u fshi', 'Account deleted'));
+      navigate('/', { replace: true });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
-    { id: 'review', label: 'New Reviews', enabled: false },
-    { id: 'promo', label: 'Promotions', enabled: false },
-  ];
+  const confirmWord = tx('FSHIJ', 'DELETE');
 
   return (
     <div className="min-h-screen bg-surface">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="text-2xl font-bold mb-2">{t('settings.title')}</h1>
-          <p className="text-secondary-500 mb-8">{t('settings.title')}</p>
-        </motion.div>
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <h1 className="text-3xl font-extrabold tracking-tight">{tx('Cilësimet', 'Settings')}</h1>
 
-        <div className="space-y-6">
-          {/* Language */}
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Globe className="w-5 h-5 text-primary" />
-                <div>
-                  <p className="font-medium">{t('settings.language')}</p>
-                  <p className="text-sm text-secondary-400">{language === 'sq' ? 'Shqip' : 'English'}</p>
-                </div>
-              </div>
-              <div className="flex gap-1 bg-secondary-100 rounded-lg p-1">
-                {(['sq', 'en'] as const).map(lang => (
-                  <button
-                    key={lang}
-                    onClick={() => setLanguage(lang)}
-                    className={cn(
-                      'px-3 py-1.5 rounded-md text-sm font-medium transition-all',
-                      language === lang ? 'bg-white shadow-soft text-secondary-900' : 'text-secondary-500'
-                    )}
-                  >
-                    {lang === 'sq' ? 'SQ' : 'EN'}
-                  </button>
-                ))}
-              </div>
+        <div className="card p-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Globe className="w-5 h-5 text-primary-600" />
+            <div>
+              <p className="font-semibold">{tx('Gjuha', 'Language')}</p>
+              <p className="text-sm text-secondary-500">{language === 'sq' ? 'Shqip' : 'English'}</p>
             </div>
-          </Card>
-
-          {/* Theme */}
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {darkMode ? <Moon className="w-5 h-5 text-primary" /> : <Sun className="w-5 h-5 text-primary" />}
-                <div>
-                  <p className="font-medium">{t('settings.theme')}</p>
-                  <p className="text-sm text-secondary-400">{darkMode ? 'Dark' : 'Light'}</p>
-                </div>
-              </div>
-              <button
-                onClick={toggleDark}
-                className={cn(
-                  'w-14 h-7 rounded-full transition-colors relative',
-                  darkMode ? 'bg-primary' : 'bg-secondary-200'
-                )}
-              >
-                <div className={cn(
-                  'w-5 h-5 rounded-full bg-white shadow-soft absolute top-1 transition-transform',
-                  darkMode ? 'translate-x-8' : 'translate-x-1'
-                )} />
+          </div>
+          <div className="flex p-1 bg-secondary-100 rounded-xl">
+            {(['sq', 'en'] as const).map((l) => (
+              <button key={l} onClick={() => setLanguage(l)} className={cn('px-4 py-1.5 rounded-lg text-sm font-bold', language === l ? 'bg-white shadow-soft' : 'text-secondary-500')}>
+                {l === 'sq' ? 'Shqip' : 'English'}
               </button>
-            </div>
-          </Card>
+            ))}
+          </div>
+        </div>
 
-          {/* Notifications */}
-          <Card className="p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <Bell className="w-5 h-5 text-primary" />
-              <p className="font-medium">{t('settings.notifications')}</p>
-            </div>
-            <div className="space-y-3">
-              {notifications.map(n => (
-                <div key={n.id} className="flex items-center justify-between">
-                  <span className="text-sm">{n.label}</span>
-                  <button
-                    className={cn(
-                      'w-10 h-5 rounded-full transition-colors',
-                      n.enabled ? 'bg-primary' : 'bg-secondary-200'
-                    )}
-                  >
-                    <div className={cn(
-                      'w-4 h-4 rounded-full bg-white shadow-soft transform transition-transform mt-0.5',
-                      n.enabled ? 'translate-x-5' : 'translate-x-0.5'
-                    )} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </Card>
+        <form onSubmit={changePassword} className="card p-6 space-y-4">
+          <div className="flex items-center gap-3 mb-1">
+            <Lock className="w-5 h-5 text-primary-600" />
+            <p className="font-semibold">{tx('Ndrysho fjalëkalimin', 'Change password')}</p>
+          </div>
+          <Input
+            label={tx('Fjalëkalimi aktual', 'Current password')}
+            type={show ? 'text' : 'password'}
+            autoComplete="current-password"
+            value={pwd.current}
+            onChange={(e) => setPwd((p) => ({ ...p, current: e.target.value }))}
+            trailing={<button type="button" onClick={() => setShow((s) => !s)} className="text-secondary-400" aria-label="toggle">{show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>}
+          />
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Input label={tx('Fjalëkalimi i ri', 'New password')} type={show ? 'text' : 'password'} autoComplete="new-password" value={pwd.next} onChange={(e) => setPwd((p) => ({ ...p, next: e.target.value }))} />
+            <Input label={tx('Përsërit', 'Confirm')} type={show ? 'text' : 'password'} autoComplete="new-password" value={pwd.confirm} onChange={(e) => setPwd((p) => ({ ...p, confirm: e.target.value }))} />
+          </div>
+          {pwdError && <p className="text-xs text-red-600">{pwdError}</p>}
+          <Button type="submit" loading={saving} disabled={!pwd.current || !pwd.next || !pwd.confirm || !!pwdError}>{tx('Ruaj fjalëkalimin', 'Save password')}</Button>
+        </form>
 
-          {/* Change Password */}
-          <Card className="p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <Lock className="w-5 h-5 text-primary" />
-              <p className="font-medium">{t('settings.changePassword')}</p>
-            </div>
-            <form onSubmit={handleChangePassword} className="space-y-4 max-w-sm">
-              {(['current', 'new', 'confirm'] as const).map(field => (
-                <div key={field} className="relative">
-                  <Input
-                    label={field === 'current' ? 'Current Password' : field === 'new' ? 'New Password' : 'Confirm Password'}
-                    type={showPwd[field] ? 'text' : 'password'}
-                    value={passwords[field]}
-                    onChange={(e) => setPasswords(prev => ({ ...prev, [field]: e.target.value }))}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPwd(prev => ({ ...prev, [field]: !prev[field] }))}
-                    className="absolute right-3 top-[38px] text-secondary-400"
-                  >
-                    {showPwd[field] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              ))}
-              <Button type="submit" disabled={!passwords.current || !passwords.new || !passwords.confirm}>
-                <Save className="w-4 h-4" /> {t('common.save')}
-              </Button>
-            </form>
-          </Card>
-
-          {/* Delete Account */}
-          <Card className="p-6 border-red-100">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Trash2 className="w-5 h-5 text-red-500" />
-                <div>
-                  <p className="font-medium text-red-600">{t('settings.deleteAccount')}</p>
-                  <p className="text-sm text-secondary-400">Permanently delete your account and all data</p>
-                </div>
+        <div className="card p-6 border-red-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <Trash2 className="w-5 h-5 text-red-500" />
+              <div>
+                <p className="font-semibold text-red-600">{tx('Fshi llogarinë', 'Delete account')}</p>
+                <p className="text-sm text-secondary-500">{tx('Fshihen profili dhe makinat tuaja. Nuk mund të kthehet.', 'Your profile and cars are removed. This cannot be undone.')}</p>
               </div>
-              <Button variant="danger" size="sm" onClick={() => setShowDeleteConfirm(true)}>
-                {t('common.delete')}
-              </Button>
             </div>
-          </Card>
+            <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => { setDeleteConfirm(''); setDeleteOpen(true); }}>{tx('Fshi', 'Delete')}</Button>
+          </div>
         </div>
       </div>
 
-      {/* Delete Confirm Modal */}
-      <Modal isOpen={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)} title={t('settings.deleteAccount')} size="sm">
-        <div className="space-y-4 text-center">
-          <Trash2 className="w-12 h-12 mx-auto text-red-500" />
-          <p className="text-sm text-secondary-600">Are you sure you want to delete your account? This action cannot be undone.</p>
-          <div className="flex gap-3 justify-center">
-            <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>{t('common.cancel')}</Button>
-            <Button variant="danger">Yes, Delete My Account</Button>
+      <Modal isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} title={tx('Fshi llogarinë?', 'Delete account?')} size="sm">
+        <div className="space-y-4">
+          <p className="text-sm text-secondary-600">
+            {tx('Do të fshihen përgjithmonë llogaria', 'This permanently deletes the account')} <b>{user?.email}</b> {tx('dhe të gjitha makinat e listuara. Nuk mund ta fshini nëse keni rezervime të pranuara ose aktive.', 'and all listed cars. You cannot delete it while you have accepted or active bookings.')}
+          </p>
+          <Input label={tx(`Shkruani ${confirmWord} për të konfirmuar`, `Type ${confirmWord} to confirm`)} value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} />
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setDeleteOpen(false)}>{tx('Kthehu', 'Back')}</Button>
+            <Button variant="danger" className="flex-1" loading={deleting} disabled={deleteConfirm.trim().toUpperCase() !== confirmWord} onClick={deleteAccount}>{tx('Fshi përgjithmonë', 'Delete forever')}</Button>
           </div>
         </div>
       </Modal>

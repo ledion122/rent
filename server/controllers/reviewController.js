@@ -1,49 +1,60 @@
 const Review = require('../models/Review');
 const Booking = require('../models/Booking');
 const Vehicle = require('../models/Vehicle');
+const notify = require('../utils/notify');
+const { sameId } = require('../utils/helpers');
+
+const recalcVehicleRating = async (vehicleId) => {
+  const [stats] = await Review.aggregate([
+    { $match: { vehicle: vehicleId } },
+    { $group: { _id: null, avg: { $avg: '$rating' }, count: { $sum: 1 } } },
+  ]);
+  await Vehicle.findByIdAndUpdate(vehicleId, {
+    rating: stats ? Math.round(stats.avg * 10) / 10 : 0,
+    numReviews: stats ? stats.count : 0,
+  });
+};
 
 exports.createReview = async (req, res, next) => {
   try {
-    const { vehicle, booking, rating, comment } = req.body;
+    const { booking: bookingId, comment } = req.body;
+    const rating = Number(req.body.rating);
 
-    const existingBooking = await Booking.findById(booking);
-    if (!existingBooking) {
-      return res.status(404).json({ message: 'Booking not found' });
+    if (!(rating >= 1 && rating <= 5)) return res.status(400).json({ message: 'Zgjidhni një vlerësim nga 1 deri 5' });
+
+    const booking = await Booking.findById(bookingId).populate('vehicle', 'title owner');
+    if (!booking) return res.status(404).json({ message: 'Rezervimi nuk u gjet' });
+    if (!sameId(booking.user, req.user._id)) return res.status(403).json({ message: 'Nuk keni qasje' });
+    if (booking.status !== 'completed') {
+      return res.status(400).json({ message: 'Mund të vlerësoni vetëm pasi qiraja të ketë përfunduar' });
     }
 
-    if (existingBooking.user.toString() !== req.user.id) {
-      return res.status(403).json({ message: 'Not authorized' });
-    }
-
-    if (existingBooking.status !== 'completed') {
-      return res.status(400).json({ message: 'Can only review completed bookings' });
-    }
-
-    const existingReview = await Review.findOne({ user: req.user.id, vehicle });
-    if (existingReview) {
-      return res.status(400).json({ message: 'You have already reviewed this vehicle' });
-    }
+    // The vehicle always comes from the booking, so a review cannot be attached to another car.
+    const vehicleId = booking.vehicle._id;
+    const existing = await Review.findOne({ user: req.user._id, vehicle: vehicleId });
+    if (existing) return res.status(400).json({ message: 'Keni vlerësuar tashmë këtë automjet' });
 
     const review = await Review.create({
-      user: req.user.id,
-      vehicle,
-      booking,
+      user: req.user._id,
+      vehicle: vehicleId,
+      booking: booking._id,
       rating,
-      comment,
+      comment: comment ? String(comment).slice(0, 1000) : '',
     });
 
-    const reviews = await Review.find({ vehicle });
-    const avgRating = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+    await recalcVehicleRating(vehicleId);
 
-    await Vehicle.findByIdAndUpdate(vehicle, {
-      rating: Math.round(avgRating * 10) / 10,
-      numReviews: reviews.length,
+    await notify(req, {
+      user: booking.vehicle.owner,
+      type: 'review',
+      title: 'Vlerësim i ri',
+      link: '/vehicles/' + vehicleId,
+      message: `${req.user.firstName} vlerësoi ${booking.vehicle.title} me ${rating}/5.`,
+      relatedId: vehicleId,
     });
 
-    const populatedReview = await Review.findById(review._id)
-      .populate('user', 'firstName lastName profilePhoto');
-
-    res.status(201).json({ success: true, review: populatedReview });
+    const populated = await Review.findById(review._id).populate('user', 'firstName lastName profilePhoto');
+    res.status(201).json({ success: true, review: populated });
   } catch (error) {
     next(error);
   }
@@ -51,23 +62,12 @@ exports.createReview = async (req, res, next) => {
 
 exports.getVehicleReviews = async (req, res, next) => {
   try {
-    const { vehicleId } = req.params;
-
-    const reviews = await Review.find({ vehicle: vehicleId })
+    const reviews = await Review.find({ vehicle: req.params.vehicleId })
       .populate('user', 'firstName lastName profilePhoto')
       .sort('-createdAt');
 
-    const avgRating =
-      reviews.length > 0
-        ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-        : 0;
-
-    res.json({
-      success: true,
-      count: reviews.length,
-      averageRating: Math.round(avgRating * 10) / 10,
-      reviews,
-    });
+    const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
+    res.json({ success: true, count: reviews.length, averageRating: Math.round(avg * 10) / 10, reviews });
   } catch (error) {
     next(error);
   }
@@ -78,7 +78,6 @@ exports.getUserReviews = async (req, res, next) => {
     const reviews = await Review.find({ user: req.params.userId })
       .populate('vehicle', 'title brand model images')
       .sort('-createdAt');
-
     res.json({ success: true, count: reviews.length, reviews });
   } catch (error) {
     next(error);
@@ -88,30 +87,16 @@ exports.getUserReviews = async (req, res, next) => {
 exports.deleteReview = async (req, res, next) => {
   try {
     const review = await Review.findById(req.params.id);
-
-    if (!review) {
-      return res.status(404).json({ message: 'Review not found' });
-    }
-
-    if (review.user.toString() !== req.user.id && req.user.role !== 'admin') {
-      return res.status(403).json({ message: 'Not authorized' });
+    if (!review) return res.status(404).json({ message: 'Vlerësimi nuk u gjet' });
+    if (!sameId(review.user, req.user._id) && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Nuk keni qasje' });
     }
 
     const vehicleId = review.vehicle;
-    await Review.findByIdAndDelete(req.params.id);
+    await review.deleteOne();
+    await recalcVehicleRating(vehicleId);
 
-    const reviews = await Review.find({ vehicle: vehicleId });
-    const avgRating =
-      reviews.length > 0
-        ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-        : 0;
-
-    await Vehicle.findByIdAndUpdate(vehicleId, {
-      rating: Math.round(avgRating * 10) / 10,
-      numReviews: reviews.length,
-    });
-
-    res.json({ success: true, message: 'Review deleted' });
+    res.json({ success: true, message: 'Vlerësimi u fshi' });
   } catch (error) {
     next(error);
   }

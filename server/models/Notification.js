@@ -24,6 +24,9 @@ const notificationSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    link: {
+      type: String,
+    },
     relatedId: {
       type: mongoose.Schema.Types.ObjectId,
     },

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {
+  getQuote,
   createBooking,
   getBookings,
   getBooking,
@@ -14,9 +15,12 @@ const {
 } = require('../controllers/bookingController');
 const { protect } = require('../middlewares/auth');
 
+// Public: availability + price preview, so guests can see dates and totals before logging in.
+router.get('/quote', getQuote);
+router.get('/vehicle/:vehicleId', getVehicleBookings);
+
 router.post('/', protect, createBooking);
 router.get('/', protect, getBookings);
-router.get('/vehicle/:vehicleId', protect, getVehicleBookings);
 router.get('/:id', protect, getBooking);
 router.put('/:id/cancel', protect, cancelBooking);
 router.put('/:id/confirm', protect, confirmBooking);
