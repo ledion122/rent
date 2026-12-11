@@ -2,18 +2,43 @@
 <html lang="sq">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="RentKosova - Platforma e parë e unifikuar për qira të makinave në Kosovë" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Rrugo — Makina me qira kudo në Kosovë</title>
+    <meta name="description" content="Rrugo — gjej dhe rezervo makina me qira nga njerëz dhe kompani të besueshme në të gjithë Kosovën. Çmime të qarta, disponueshmëri në kohë reale, anulim falas." />
+    <meta name="keywords" content="makina me qira, rent a car Kosovo, qira makinash Prishtinë, car rental Kosovo, Rrugo" />
+    <meta name="application-name" content="Rrugo" />
+    <meta name="theme-color" content="#2563EB" />
+    <meta name="color-scheme" content="light" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Installable app (PWA) -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rrugo" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Social sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Rrugo" />
+    <meta property="og:title" content="Rrugo — Makina me qira kudo në Kosovë" />
+    <meta property="og:description" content="Krahaso çmimet, shiko disponueshmërinë në kohë reale dhe rezervo në pak minuta." />
+    <meta property="og:image" content="/icons/og-image.png" />
+    <meta property="og:locale" content="sq_AL" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://images.unsplash.com" />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-    <title>RentKosova - Makina me Qira në Kosovë</title>
   </head>
   <body>
+    <noscript>Rrugo ka nevojë për JavaScript. Ju lutem aktivizojeni në shfletues.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

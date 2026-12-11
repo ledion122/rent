@@ -46,7 +46,7 @@ exports.createPaymentIntent = async (req, res, next) => {
     const paymentIntent = await stripe.paymentIntents.create({
       amount: Math.round(booking.totalPrice * 100),
       currency: 'eur',
-      description: `RentKosova – ${booking.vehicle?.title || 'rezervim'}`,
+      description: `Rrugo – ${booking.vehicle?.title || 'rezervim'}`,
       metadata: { bookingId: booking._id.toString() },
     });
 

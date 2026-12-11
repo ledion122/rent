@@ -16,7 +16,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 const readSaved = (): Language => {
   try {
-    const saved = localStorage.getItem('rentkosova-language');
+    const saved = localStorage.getItem('rrugo-language') ?? localStorage.getItem('rentkosova-language');
     return saved === 'en' ? 'en' : 'sq';
   } catch {
     return 'sq';
@@ -27,7 +27,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Language>(readSaved);
 
   useEffect(() => {
-    try { localStorage.setItem('rentkosova-language', language); } catch { /* private mode */ }
+    try { localStorage.setItem('rrugo-language', language); } catch { /* private mode */ }
     document.documentElement.lang = language;
   }, [language]);
 

@@ -30,7 +30,7 @@ export const translations = {
     'home.how.desc3': 'Merr makinën dhe shijo udhëtimin',
     'home.categories': 'Kategoritë',
     'home.cta.title': 'Gati për të filluar?',
-    'home.cta.subtitle': 'Bashkohu me qindra të tjerë që përdorin RentKosova',
+    'home.cta.subtitle': 'Bashkohu me qindra të tjerë që përdorin Rrugo',
     'home.cta.button': 'Fillo Tani',
 
     // Search
@@ -166,9 +166,9 @@ export const translations = {
     'admin.totalRevenue': 'Gjithsej Të Ardhura',
 
     // AI Assistant
-    'ai.title': 'Asistenti RentKosova',
+    'ai.title': 'Asistenti i Rrugos',
     'ai.placeholder': 'Pyet asistentin...',
-    'ai.greeting': 'Përshëndetje! Unë jam asistenti RentKosova. Si mund t\'ju ndihmoj?',
+    'ai.greeting': 'Përshëndetje! Unë jam asistenti i Rrugos. Si mund t\'ju ndihmoj?',
     'ai.booking': 'Dëshironi të bëni një rezervim?',
     'ai.listing': 'Dëshironi të listoni një makinë?',
     'ai.faq': 'Pyetje të shpeshta',
@@ -264,7 +264,7 @@ export const translations = {
     'home.how.desc3': 'Pick up the car and enjoy your trip',
     'home.categories': 'Categories',
     'home.cta.title': 'Ready to get started?',
-    'home.cta.subtitle': 'Join hundreds of others using RentKosova',
+    'home.cta.subtitle': 'Join hundreds of others using Rrugo',
     'home.cta.button': 'Get Started Now',
 
     'search.title': 'Search Cars',
@@ -390,9 +390,9 @@ export const translations = {
     'admin.totalBookings': 'Total Bookings',
     'admin.totalRevenue': 'Total Revenue',
 
-    'ai.title': 'RentKosova AI Assistant',
+    'ai.title': 'Rrugo AI Assistant',
     'ai.placeholder': 'Ask the assistant...',
-    'ai.greeting': 'Hello! I am the RentKosova assistant. How can I help you?',
+    'ai.greeting': 'Hello! I am the Rrugo assistant. How can I help you?',
     'ai.booking': 'Would you like to make a booking?',
     'ai.listing': 'Would you like to list a car?',
     'ai.faq': 'Frequently asked questions',

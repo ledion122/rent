@@ -175,10 +175,10 @@ export default function Search() {
   return (
     <div className="min-h-screen bg-surface">
       {/* Search header */}
-      <div className="bg-white border-b border-gray-100 sticky top-16 z-30">
+      <div className="bg-white border-b border-gray-100 sticky top-[calc(4rem+env(safe-area-inset-top))] z-30">
         <div className="container-page py-3 space-y-3">
-          <div className="grid gap-2 md:grid-cols-[1.4fr_1fr_auto_auto] items-center">
-            <div className="relative">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-[1.4fr_1fr_auto_auto] items-center">
+            <div className="relative col-span-2 md:col-span-1 order-1">
               <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
               <input
                 type="search"
@@ -188,7 +188,7 @@ export default function Search() {
                 className="input-field pl-10 bg-secondary-50 border-transparent"
               />
             </div>
-            <div className="relative">
+            <div className="relative min-w-0 order-2">
               <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
               <select value={filters.location} onChange={(e) => setFilters({ location: e.target.value })} className="input-field pl-10 bg-secondary-50 border-transparent appearance-none cursor-pointer">
                 <option value="">{tx('Të gjitha qytetet', 'All cities')}</option>
@@ -196,22 +196,22 @@ export default function Search() {
                 {filters.location && !KOSOVO_CITIES.some((c) => c.name === filters.location) && <option value={filters.location}>{filters.location}</option>}
               </select>
             </div>
-            <div className="flex items-center gap-1 bg-secondary-50 rounded-xl px-3">
+            <div className="flex items-center gap-1 bg-secondary-50 rounded-xl px-3 min-w-0 col-span-2 md:col-span-1 order-4 md:order-3">
               <CalendarDays className="w-4 h-4 text-secondary-400 flex-shrink-0" />
               <input type="date" aria-label={tx('Marrja', 'Pick-up')} min={today} value={filters.startDate} onChange={(e) => {
                 const v = e.target.value;
                 setFilters({ startDate: v, endDate: v && (!filters.endDate || filters.endDate <= v) ? addDays(v, 3) : filters.endDate });
-              }} className="bg-transparent py-2.5 text-sm font-medium focus:outline-none w-[8.5rem]" />
+              }} className="bg-transparent py-2.5 text-sm font-medium focus:outline-none flex-1 min-w-0 md:flex-none md:w-[8.5rem]" />
               <span className="text-secondary-300">→</span>
-              <input type="date" aria-label={tx('Kthimi', 'Return')} min={filters.startDate ? addDays(filters.startDate, 1) : today} value={filters.endDate} onChange={(e) => setFilters({ endDate: e.target.value })} className="bg-transparent py-2.5 text-sm font-medium focus:outline-none w-[8.5rem]" />
+              <input type="date" aria-label={tx('Kthimi', 'Return')} min={filters.startDate ? addDays(filters.startDate, 1) : today} value={filters.endDate} onChange={(e) => setFilters({ endDate: e.target.value })} className="bg-transparent py-2.5 text-sm font-medium focus:outline-none flex-1 min-w-0 md:flex-none md:w-[8.5rem]" />
               {(filters.startDate || filters.endDate) && (
                 <button onClick={() => setFilters({ startDate: '', endDate: '' })} aria-label={tx('Pastro datat', 'Clear dates')} className="p-1 text-secondary-400 hover:text-secondary-700"><X className="w-4 h-4" /></button>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2 order-3 md:order-4">
               <button onClick={() => setMobileFilters(true)} className="lg:hidden btn-outline px-3 py-2.5 relative">
                 <SlidersHorizontal className="w-4 h-4" />
-                {tx('Filtrat', 'Filters')}
+                <span className="hidden sm:inline">{tx('Filtrat', 'Filters')}</span>
                 {activeCount > 0 && <span className="w-5 h-5 rounded-full bg-primary-600 text-white text-[10px] flex items-center justify-center">{activeCount}</span>}
               </button>
               <div className="flex bg-secondary-100 rounded-xl p-1">

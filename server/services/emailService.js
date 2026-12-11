@@ -26,13 +26,13 @@ const sendVerificationEmail = async (email, token, name) => {
   const html = `
     <h1>Email Verification</h1>
     <p>Hi ${escapeHtml(name)},</p>
-    <p>Thank you for registering with RentKosova. Please verify your email by clicking the link below:</p>
+    <p>Thank you for registering with Rrugo. Please verify your email by clicking the link below:</p>
     <a href="${verificationUrl}" style="display:inline-block;padding:12px 24px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px;">Verify Email</a>
     <p>Or copy this link: ${verificationUrl}</p>
     <p>This link will expire in 24 hours.</p>
-    <p>Best regards,<br/>RentKosova Team</p>
+    <p>Best regards,<br/>The Rrugo Team</p>
   `;
-  return sendEmail(email, 'RentKosova - Email Verification', html);
+  return sendEmail(email, 'Rrugo - Email Verification', html);
 };
 
 const sendPasswordResetEmail = async (email, token, name) => {
@@ -45,9 +45,9 @@ const sendPasswordResetEmail = async (email, token, name) => {
     <p>Or copy this link: ${resetUrl}</p>
     <p>This link will expire in 1 hour.</p>
     <p>If you did not request this, please ignore this email.</p>
-    <p>Best regards,<br/>RentKosova Team</p>
+    <p>Best regards,<br/>The Rrugo Team</p>
   `;
-  return sendEmail(email, 'RentKosova - Password Reset', html);
+  return sendEmail(email, 'Rrugo - Password Reset', html);
 };
 
 const sendBookingConfirmation = async (email, bookingData, name) => {
@@ -61,19 +61,19 @@ const sendBookingConfirmation = async (email, bookingData, name) => {
       <li>Return: ${new Date(bookingData.endDate).toLocaleDateString()}</li>
       <li>Total Price: €${bookingData.totalPrice}</li>
     </ul>
-    <p>Thank you for choosing RentKosova!</p>
-    <p>Best regards,<br/>RentKosova Team</p>
+    <p>Thank you for choosing Rrugo!</p>
+    <p>Best regards,<br/>The Rrugo Team</p>
   `;
-  return sendEmail(email, 'RentKosova - Booking Confirmation', html);
+  return sendEmail(email, 'Rrugo - Booking Confirmation', html);
 };
 
 const sendNotification = async (email, subject, messageHtml) => {
   const html = `
     <h1>${subject}</h1>
     ${messageHtml}
-    <p>Best regards,<br/>RentKosova Team</p>
+    <p>Best regards,<br/>The Rrugo Team</p>
   `;
-  return sendEmail(email, `RentKosova - ${subject}`, html);
+  return sendEmail(email, `Rrugo - ${subject}`, html);
 };
 
 module.exports = {

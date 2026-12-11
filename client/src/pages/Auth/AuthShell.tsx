@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ShieldCheck, CalendarCheck, Wallet } from 'lucide-react';
-import { Logo } from '@/layouts/Navbar';
+import { Logo, BRAND } from '@/components/brand/Logo';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { usePageTitle } from '@/hooks/usePageTitle';
 
 interface AuthShellProps {
   title: string;
@@ -13,6 +14,7 @@ interface AuthShellProps {
 /** Shared two-column layout for login / register / password pages. */
 export default function AuthShell({ title, subtitle, children }: AuthShellProps) {
   const { tx } = useLanguage();
+  usePageTitle(title);
   const points = [
     { icon: CalendarCheck, text: tx('Rezervo në pak minuta, pa telefonata', 'Book in minutes, no phone calls') },
     { icon: ShieldCheck, text: tx('Anulim falas para marrjes së makinës', 'Free cancellation before pickup') },
@@ -20,7 +22,7 @@ export default function AuthShell({ title, subtitle, children }: AuthShellProps)
   ];
 
   return (
-    <div className="min-h-screen flex bg-white">
+    <div className="min-h-screen min-h-[100dvh] flex bg-white">
       <div className="hidden lg:flex w-[46%] bg-hero relative overflow-hidden">
         <img
           src="https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=1400&q=70"
@@ -42,11 +44,11 @@ export default function AuthShell({ title, subtitle, children }: AuthShellProps)
               ))}
             </ul>
           </div>
-          <p className="text-white/40 text-sm">&copy; {new Date().getFullYear()} RentKosova</p>
+          <p className="text-white/40 text-sm">&copy; {new Date().getFullYear()} {BRAND.name}</p>
         </div>
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
+      <div className="flex-1 flex items-center justify-center p-5 sm:p-10 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
           <Link to="/" className="lg:hidden flex justify-center mb-8"><Logo /></Link>
           <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>

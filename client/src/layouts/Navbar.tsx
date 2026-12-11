@@ -1,25 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Settings, LogOut, LayoutDashboard, CalendarDays, Car, Search, Plus, Globe, User, Shield, ChevronDown } from 'lucide-react';
+import { Menu, X, Settings, LogOut, LayoutDashboard, CalendarDays, Search, Plus, Globe, User, Shield, ChevronDown } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Avatar } from '@/components/ui';
 import NotificationBell from '@/components/layout/NotificationBell';
 import { cn } from '@/lib/utils';
+import { Logo, BRAND } from '@/components/brand/Logo';
 
-export function Logo({ light = false }: { light?: boolean }) {
-  return (
-    <span className="flex items-center gap-2">
-      <span className="w-9 h-9 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center shadow-sm shadow-primary-600/30">
-        <Car className="w-5 h-5 text-white" />
-      </span>
-      <span className={cn('text-xl font-extrabold tracking-tight', light ? 'text-white' : 'text-secondary-900')}>
-        Rent<span className="text-primary-500">Kosova</span>
-      </span>
-    </span>
-  );
-}
+export { Logo };
+
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -85,10 +76,10 @@ export default function Navbar() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50">
-      <div className={cn('transition-all duration-300', transparent ? 'bg-transparent' : 'bg-white/90 backdrop-blur-lg border-b border-gray-100 shadow-sm')}>
+      <div className={cn('transition-all duration-300 pt-safe', transparent ? 'bg-transparent' : 'bg-white/90 backdrop-blur-lg border-b border-gray-100 shadow-sm')}>
         <div className="container-page">
           <div className="flex items-center justify-between h-16 gap-4">
-            <Link to="/" aria-label="RentKosova"><Logo light={transparent} /></Link>
+            <Link to="/" aria-label={BRAND.name}><Logo light={transparent} /></Link>
 
             <div className="hidden lg:flex items-center gap-1">
               {mainLinks.map((link) => (

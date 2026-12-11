@@ -1,7 +1,7 @@
 {
-  "name": "rentkosova-server",
+  "name": "rrugo-server",
   "version": "1.0.0",
-  "description": "RentKosova Backend API",
+  "description": "Rrugo Backend API",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

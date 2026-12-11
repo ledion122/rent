@@ -13,6 +13,24 @@
 
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  img, video, svg { max-width: 100%; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Avoid iOS zoom-on-focus: inputs must be at least 16px on touch screens. */
+  @media (pointer: coarse) {
+    input, select, textarea { font-size: 16px !important; }
   }
 
   body {
@@ -35,7 +53,7 @@
 
 @layer components {
   .container-page {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+    @apply max-w-7xl 3xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8;
   }
 
   .glass {
@@ -148,6 +166,11 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  .pt-safe { padding-top: env(safe-area-inset-top); }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .pt-safe-nav { padding-top: calc(4rem + env(safe-area-inset-top)); }
+  .px-safe { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 
   .scrollbar-hide {
     -ms-overflow-style: none;

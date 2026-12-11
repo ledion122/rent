@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -8,10 +8,13 @@ import {
 import { useLanguage } from '@/contexts/LanguageContext';
 import { vehicleService } from '@/services/vehicleService';
 import { formatPrice, KOSOVO_CITIES } from '@/lib/utils';
-import KosovoMap from '@/components/map/KosovoMap';
 import SearchBar from '@/components/search/SearchBar';
 import VehicleCard, { VehicleCardSkeleton } from '@/components/vehicle/VehicleCard';
 import { IVehicle } from '@/types';
+import { FaqList, useFaqs } from '@/components/faq/Faq';
+
+// The map (Leaflet) is heavy, so it is downloaded only when the home page needs it.
+const KosovoMap = lazy(() => import('@/components/map/KosovoMap'));
 
 const categories = [
   { key: 'economy', img: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=500&q=60' },
@@ -35,6 +38,7 @@ export default function Home() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [audience, setAudience] = useState<'renter' | 'owner'>('renter');
+  const faqs = useFaqs();
 
   useEffect(() => {
     vehicleService
@@ -96,14 +100,14 @@ export default function Home() {
             </div>
           </motion.div>
 
-          <div className="mt-14 grid grid-cols-3 max-w-xl gap-6 text-white">
+          <div className="mt-10 sm:mt-14 grid grid-cols-3 max-w-xl gap-4 sm:gap-6 text-white">
             {[
               { value: total > 0 ? `${total}+` : '—', label: tx('makina aktive', 'active cars') },
               { value: '7', label: tx('qytete', 'cities') },
               { value: '0€', label: tx('tarifë rezervimi', 'booking fee') },
             ].map((s) => (
               <div key={s.label}>
-                <p className="text-3xl font-extrabold">{s.value}</p>
+                <p className="text-2xl sm:text-3xl font-extrabold">{s.value}</p>
                 <p className="text-sm text-white/60">{s.label}</p>
               </div>
             ))}
@@ -229,8 +233,22 @@ export default function Home() {
             <p className="section-subtitle">{tx('Kliko një çmim në hartë për ta parë makinën.', 'Click a price on the map to see the car.')}</p>
           </motion.div>
           <div className="rounded-3xl overflow-hidden shadow-soft-lg border border-gray-100">
-            <KosovoMap height="460px" />
+            <Suspense fallback={<div className="skeleton h-[clamp(320px,55vh,520px)] rounded-none" />}>
+              <KosovoMap height="clamp(320px, 55vh, 520px)" />
+            </Suspense>
           </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="pb-20">
+        <div className="container-page grid lg:grid-cols-[minmax(0,380px)_1fr] gap-8 lg:gap-14">
+          <motion.div {...reveal}>
+            <h2 className="section-title">{tx('Pyetje të shpeshta', 'Frequently asked questions')}</h2>
+            <p className="section-subtitle">{tx('Gjithçka që duhet të dish para rezervimit të parë.', 'Everything to know before your first booking.')}</p>
+            <Link to="/help" className="btn-outline mt-6">{tx('Qendra e ndihmës', 'Help centre')} <ArrowRight className="w-4 h-4" /></Link>
+          </motion.div>
+          <FaqList items={faqs.slice(0, 5)} />
         </div>
       </section>
 
@@ -238,11 +256,11 @@ export default function Home() {
       <section className="pb-24">
         <div className="container-page">
           <motion.div {...reveal} className="relative overflow-hidden rounded-3xl bg-secondary-900 text-white grid lg:grid-cols-2">
-            <div className="p-10 md:p-14">
+            <div className="p-7 sm:p-10 md:p-14">
               <span className="badge bg-accent-500/15 text-accent-300 ring-0">{tx('Për pronarët', 'For owners')}</span>
               <h2 className="text-3xl md:text-4xl font-extrabold mt-4 leading-tight">{tx('Makina jote fiton edhe kur s\'e përdor', 'Your car earns even when you are not driving it')}</h2>
               <p className="text-white/60 mt-4 max-w-md">{tx('Ti vendos çmimin, datat dhe kë pranon. Ne sjellim klientët.', 'You set the price, the dates and who to accept. We bring the renters.')}</p>
-              <div className="mt-8 flex items-center gap-6">
+              <div className="mt-8 flex flex-wrap items-center gap-6">
                 <div>
                   <p className="text-xs text-white/50 uppercase font-bold tracking-wide">{tx('Shembull', 'Example')}</p>
                   <p className="text-2xl font-extrabold">{formatPrice(35 * 10)}<span className="text-sm text-white/50 font-medium"> / {tx('muaj', 'month')}</span></p>

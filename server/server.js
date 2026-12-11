@@ -23,9 +23,15 @@ const notificationRoutes = require('./routes/notifications');
 const paymentRoutes = require('./routes/payments');
 const adminRoutes = require('./routes/admin');
 
-const corsOrigins = process.env.CLIENT_URL
-  ? process.env.CLIENT_URL.split(',').map((s) => s.trim()).filter(Boolean)
-  : ['http://localhost:5173'];
+// Origins of the packaged Rrugo apps: Electron (app://rrugo), Capacitor Android (https://localhost) and iOS (capacitor://localhost).
+const APP_ORIGINS = ['app://rrugo', 'https://localhost', 'capacitor://localhost'];
+
+const corsOrigins = [
+  ...(process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(',').map((s) => s.trim()).filter(Boolean)
+    : ['http://localhost:5173']),
+  ...APP_ORIGINS,
+];
 
 const app = express();
 const httpServer = createServer(app);
@@ -69,7 +75,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'RentKosova API is running' });
+  res.json({ status: 'OK', message: 'Rrugo API is running' });
 });
 
 app.use('/api', (req, res) => {
@@ -84,7 +90,7 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 if (!process.env.VERCEL) {
   httpServer.listen(PORT, () => {
-    console.log(`RentKosova server running on port ${PORT}`);
+    console.log(`Rrugo server running on port ${PORT}`);
   });
 }
 
