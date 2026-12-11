@@ -91,6 +91,10 @@ const PORT = process.env.PORT || 5000;
 if (!process.env.VERCEL) {
   httpServer.listen(PORT, () => {
     console.log(`Rrugo server running on port ${PORT}`);
+    // Report whether emails (password reset, verification) can be sent.
+    require('./services/emailService').verifyEmailConnection().then(({ ok, reason }) => {
+      console.log(ok ? '[email] SMTP ready, emails will be sent' : `[email] Emails are OFF: ${reason}`);
+    });
   });
 }
 

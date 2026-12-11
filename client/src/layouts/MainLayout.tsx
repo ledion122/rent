@@ -26,6 +26,7 @@ export default function MainLayout() {
     '/list-vehicle': tx('Listo makinën', 'List your car'),
     '/ai-assistant': tx('Asistenti', 'Assistant'),
     '/help': tx('Ndihmë', 'Help'),
+    '/download': tx('Shkarko aplikacionin', 'Download the app'),
     '/terms': tx('Kushtet e përdorimit', 'Terms of service'),
     '/privacy': tx('Politika e privatësisë', 'Privacy policy'),
   };

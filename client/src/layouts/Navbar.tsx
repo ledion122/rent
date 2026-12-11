@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Settings, LogOut, LayoutDashboard, CalendarDays, Search, Plus, Globe, User, Shield, ChevronDown } from 'lucide-react';
+import { Menu, X, Settings, LogOut, LayoutDashboard, CalendarDays, Search, Plus, Download, Globe, User, Shield, ChevronDown } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Avatar } from '@/components/ui';
@@ -101,6 +101,15 @@ export default function Navbar() {
                 <Plus className="w-4 h-4" /> {tx('Jep makinën me qira', 'List your car')}
               </Link>
 
+              <Link
+                to="/download"
+                title={tx('Shkarko aplikacionin', 'Download the app')}
+                className={cn('hidden md:flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold transition-colors', transparent ? 'text-white/80 hover:bg-white/10' : 'text-secondary-600 hover:bg-secondary-100')}
+              >
+                <Download className="w-4 h-4" />
+                <span className="hidden xl:inline">{tx('Aplikacioni', 'App')}</span>
+              </Link>
+
               <button
                 onClick={() => setLanguage(language === 'sq' ? 'en' : 'sq')}
                 className={cn('flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold transition-colors', transparent ? 'text-white/80 hover:bg-white/10' : 'text-secondary-600 hover:bg-secondary-100')}
@@ -192,7 +201,7 @@ export default function Navbar() {
                   </div>
                 </div>
               )}
-              {[...mainLinks, { label: tx('Jep makinën me qira', 'List your car'), path: '/list-vehicle', icon: Plus }, ...(user ? accountLinks : [])].map((link) => (
+              {[...mainLinks, { label: tx('Jep makinën me qira', 'List your car'), path: '/list-vehicle', icon: Plus }, { label: tx('Shkarko aplikacionin', 'Download the app'), path: '/download', icon: Download }, ...(user ? accountLinks : [])].map((link) => (
                 <Link key={link.path} to={link.path} className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-secondary-700 hover:bg-secondary-50">
                   <link.icon className="w-4 h-4 text-secondary-400" />
                   {link.label}

@@ -26,6 +26,7 @@ export default function Footer() {
     {
       title: tx('Mbështetja', 'Support'),
       links: [
+        { label: tx('Shkarko aplikacionin', 'Download the app'), path: '/download' },
         { label: t('footer.faq'), path: '/help' },
         { label: tx('Asistenti', 'Assistant'), path: '/ai-assistant' },
         { label: t('footer.terms'), path: '/terms' },

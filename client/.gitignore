@@ -1,1 +1,4 @@
 node_modules/
+# Built app installers (large files; publish them as release assets instead)
+public/downloads/*.exe
+public/downloads/*.dmg

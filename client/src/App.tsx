@@ -25,6 +25,7 @@ const ResetPassword = lazy(() => import('@/pages/Auth/AccountRecovery').then((m)
 const VerifyEmail = lazy(() => import('@/pages/Auth/AccountRecovery').then((m) => ({ default: m.VerifyEmail })));
 const AIAssistant = lazy(() => import('@/pages/AIAssistant/AIAssistant'));
 const Help = lazy(() => import('@/pages/Help/Help'));
+const Download = lazy(() => import('@/pages/Download/Download'));
 const Legal = lazy(() => import('@/pages/Legal/Legal'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
@@ -46,6 +47,8 @@ export default function App() {
           <Route path="/ai-assistant" element={<AIAssistant />} />
           <Route path="/help" element={<Help />} />
           <Route path="/faq" element={<Navigate to="/help" replace />} />
+          <Route path="/download" element={<Download />} />
+          <Route path="/app" element={<Navigate to="/download" replace />} />
           <Route path="/terms" element={<Legal kind="terms" />} />
           <Route path="/privacy" element={<Legal kind="privacy" />} />
 

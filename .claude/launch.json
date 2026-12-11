@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd server&& set CLIENT_URL=http://localhost:5173&& set MONGO_URI=mongodb://127.0.0.1:27017/rentkosova_local&& node server.js"],
+      "port": 5000,
+      "autoPort": false
+    },
+    {
+      "name": "client-local",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd client&& set VITE_API_URL=/api&& node node_modules/vite/bin/vite.js --port 5173 --strictPort"],
+      "port": 5173
+    }
+  ]
+}

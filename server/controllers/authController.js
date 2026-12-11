@@ -68,7 +68,7 @@ exports.register = async (req, res, next) => {
     const emailVerificationToken = crypto.randomBytes(32).toString('hex');
     const user = await User.create({ firstName, lastName, email, phone, password, role, emailVerificationToken });
 
-    sendVerificationEmail(email, emailVerificationToken, firstName);
+    sendVerificationEmail(email, emailVerificationToken, firstName, req.get('origin'));
 
     const tokens = await issueTokens(res, user);
     res.status(201).json({ success: true, ...tokens, user: publicUser(user) });
@@ -135,7 +135,7 @@ exports.forgotPassword = async (req, res, next) => {
       user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
       user.resetPasswordExpire = Date.now() + 60 * 60 * 1000;
       await user.save({ validateBeforeSave: false });
-      await sendPasswordResetEmail(email, resetToken, user.firstName);
+      await sendPasswordResetEmail(email, resetToken, user.firstName, req.get('origin'));
     }
 
     res.json({ success: true, message: 'Nëse ky email ekziston, do të merrni një link për rivendosje.' });

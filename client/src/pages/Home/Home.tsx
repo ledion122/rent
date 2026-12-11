@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight, ShieldCheck, CalendarCheck, Wallet, Search, KeyRound, Car, Star, ChevronRight,
-  Banknote, Bell, ClipboardCheck, MapPin,
+  Banknote, Bell, ClipboardCheck, MapPin, Download, Monitor, Smartphone,
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { vehicleService } from '@/services/vehicleService';
@@ -237,6 +237,26 @@ export default function Home() {
               <KosovoMap height="clamp(320px, 55vh, 520px)" />
             </Suspense>
           </div>
+        </div>
+      </section>
+
+      {/* App download */}
+      <section className="pb-20">
+        <div className="container-page">
+          <motion.div {...reveal} className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-600 to-primary-800 text-white p-7 sm:p-10 md:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
+            <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-white/10" aria-hidden="true" />
+            <div className="relative max-w-xl">
+              <h2 className="text-2xl sm:text-3xl font-extrabold">{tx('Shkarko aplikacionin Rrugo', 'Get the Rrugo app')}</h2>
+              <p className="text-white/75 mt-2">{tx('Për kompjuter dhe telefon. Rezervo më shpejt dhe merr njoftime për çdo kërkesë.', 'For computer and phone. Book faster and get notified about every request.')}</p>
+              <div className="flex items-center gap-4 mt-4 text-sm text-white/70">
+                <span className="flex items-center gap-1.5"><Monitor className="w-4 h-4" /> Windows</span>
+                <span className="flex items-center gap-1.5"><Smartphone className="w-4 h-4" /> Android · iPhone</span>
+              </div>
+            </div>
+            <Link to="/download" className="relative btn-base px-6 py-3.5 bg-white text-primary-700 hover:bg-primary-50 self-start md:self-auto">
+              <Download className="w-5 h-5" /> {tx('Shkarko falas', 'Download free')}
+            </Link>
+          </motion.div>
         </div>
       </section>
 
