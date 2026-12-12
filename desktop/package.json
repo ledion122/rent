@@ -21,12 +21,30 @@
     "appId": "app.rrugo.desktop",
     "productName": "Rrugo",
     "copyright": "© Rrugo",
-    "directories": { "output": "release", "buildResources": "build" },
-    "files": ["dist/**", "electron/**", "build/icon.*", "package.json"],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "build/icon.*",
+      "package.json"
+    ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "build/icon.png",
       "signAndEditExecutable": false
@@ -38,24 +56,37 @@
       "shortcutName": "Rrugo",
       "artifactName": "Rrugo-Setup.${ext}"
     },
-    "portable": { "artifactName": "Rrugo-Portable.${ext}" },
+    "portable": {
+      "artifactName": "Rrugo-Portable.${ext}"
+    },
     "mac": {
       "target": [
-        { "target": "dmg", "arch": ["arm64", "x64"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
       "category": "public.app-category.travel",
       "icon": "build/icon.png",
-      "identity": "-",
+      "identity": null,
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "artifactName": "Rrugo-mac-${arch}.${ext}"
     },
-    "dmg": { "title": "Rrugo" },
+    "dmg": {
+      "title": "Rrugo"
+    },
     "linux": {
-      "target": ["AppImage"],
+      "target": [
+        "AppImage"
+      ],
       "category": "Travel",
       "icon": "build/icon.png",
       "artifactName": "Rrugo-linux.${ext}"
-    }
+    },
+    "afterPack": "scripts/after-pack.cjs"
   }
 }

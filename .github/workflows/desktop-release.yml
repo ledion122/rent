@@ -49,7 +49,14 @@ jobs:
         run: npm ci
         working-directory: desktop
       - name: Build installers
-        run: npm run ${{ matrix.script }}
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! npm run ${{ matrix.script }} 2>&1 | tee build.log; then
+            # Show the end of the log as an annotation (visible without signing in).
+            echo "::error title=Build failed::$(tail -n 25 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
