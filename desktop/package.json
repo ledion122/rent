@@ -1,0 +1,61 @@
+{
+  "name": "rrugo-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "productName": "Rrugo",
+  "description": "Rrugo — makina me qira kudo në Kosovë",
+  "author": "Rrugo",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "start": "npm run build:web && electron .",
+    "dist:win": "npm run build:web && electron-builder --win --x64 --publish never",
+    "dist:mac": "npm run build:web && electron-builder --mac --publish never",
+    "dist:linux": "npm run build:web && electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "app.rrugo.desktop",
+    "productName": "Rrugo",
+    "copyright": "© Rrugo",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["dist/**", "electron/**", "build/icon.*", "package.json"],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Rrugo",
+      "artifactName": "Rrugo-Setup.${ext}"
+    },
+    "portable": { "artifactName": "Rrugo-Portable.${ext}" },
+    "mac": {
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] }
+      ],
+      "category": "public.app-category.travel",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "Rrugo-mac-${arch}.${ext}"
+    },
+    "dmg": { "title": "Rrugo" },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Travel",
+      "icon": "build/icon.png",
+      "artifactName": "Rrugo-linux.${ext}"
+    }
+  }
+}

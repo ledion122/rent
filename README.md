@@ -9,8 +9,21 @@ local owners and companies; owners list cars, accept requests and track earnings
 |---|---|
 | `client/` | Website — React 18, TypeScript, Vite, Tailwind, React Query, Leaflet, Stripe |
 | `server/` | REST API — Express, MongoDB (Mongoose), Socket.io, JWT, Stripe, Cloudinary, Nodemailer |
+| `desktop/` | Desktop app for Windows and macOS — Electron wrapping the `client/` build |
 
-The desktop (Electron) and phone (Capacitor) apps live in `Desktop/Rrugo App`.
+The phone apps (Capacitor, Android and iOS) live in `Desktop/Rrugo App`. On iPhone the website installs
+to the home screen (Safari → Share → Add to Home Screen) and runs full screen like an app.
+
+## Releasing the desktop apps
+
+Push a tag such as `v1.0.1` (or run **Desktop release** from the Actions tab). GitHub Actions builds
+`Rrugo-Setup.exe`, `Rrugo-Portable.exe`, `Rrugo-mac-arm64.dmg` and `Rrugo-mac-x64.dmg` on Windows and
+macOS runners and publishes them, with `Rrugo.apk`, as the latest release. The `/download` page links to
+`releases/latest/download/<file>`. The macOS build is not notarized: the first launch needs right-click → Open.
+
+```powershell
+cd desktop; npm install; npm start          # run the desktop app from a fresh website build
+```
 
 ## Running locally
 

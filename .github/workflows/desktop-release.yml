@@ -1,0 +1,85 @@
+# Builds the Rrugo desktop apps (Windows + macOS) and publishes them as a GitHub release.
+# Run it by pushing a tag such as v1.0.1, or from the Actions tab ("Run workflow").
+# The website's /download page links to releases/latest/download/<file>, so the newest release is what people get.
+name: Desktop release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.1)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+            files: |
+              desktop/release/Rrugo-Setup.exe
+              desktop/release/Rrugo-Portable.exe
+          - os: macos-latest
+            script: dist:mac
+            files: |
+              desktop/release/Rrugo-mac-arm64.dmg
+              desktop/release/Rrugo-mac-x64.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            desktop/package-lock.json
+      - name: Install website dependencies
+        run: npm ci
+        working-directory: client
+      - name: Install desktop dependencies
+        run: npm ci
+        working-directory: desktop
+      - name: Build installers
+        run: npm run ${{ matrix.script }}
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rrugo-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Add the Android app
+        run: cp client/public/downloads/Rrugo.apk out/Rrugo.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: Rrugo ${{ github.event.inputs.tag || github.ref_name }}
+          make_latest: true
+          body: |
+            Shkarko Rrugo për pajisjen tënde:
+            - **Windows:** Rrugo-Setup.exe (instalues) ose Rrugo-Portable.exe (pa instalim)
+            - **macOS:** Rrugo-mac-arm64.dmg (Apple Silicon, M1–M4) ose Rrugo-mac-x64.dmg (Intel)
+            - **Android:** Rrugo.apk
+
+            Ose hap https://rent-zddo.vercel.app/download
+          files: out/*
